@@ -25,6 +25,34 @@ describe("mapBounded", () => {
     expect(result).toEqual(Array.from({ length: 24 }, (_, index) => index * 2));
   });
 
+  it("does not start queued work after a mapper fails", async () => {
+    const expected = new Error("first mapper failure");
+    const started: number[] = [];
+    let release!: () => void;
+    const pending = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    try {
+      await expect(
+        mapBounded(
+          Array.from({ length: 24 }, (_, index) => index),
+          async (value) => {
+            started.push(value);
+            if (value === 0) throw expected;
+            await pending;
+            return value;
+          },
+        ),
+      ).rejects.toBe(expected);
+    } finally {
+      release();
+    }
+
+    // Allow all released mappers to resume before inspecting the queue.
+    await delay(0);
+    expect(started).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
+  });
+
   it("propagates the mapper error unchanged", async () => {
     const expected = new Error("delayed worker failed");
 
