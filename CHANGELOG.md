@@ -1,5 +1,11 @@
 # @tonoizer/mfdoctor
 
+## 2.0.5
+
+### Patch Changes
+
+- da5cfdd: Stop scheduling queued analysis work after a worker fails, while preserving the original error and the order of successful results.
+
 ## 2.0.4
 
 ### Patch Changes
