@@ -161,8 +161,9 @@ report leaves the temp dir. Quote rule ids and exit codes, not raw local paths.
 - Stay post-emit. Do not add an HTML UI, an in-browser agent, a general
   `--fix`, a new bundler adapter, a client-bundle doctor, or scraping of
   private Module Federation fields while reproducing.
-- `pnpm install --frozen-lockfile` must keep the `minimumReleaseAge` gate. Do
-  not add `minimumReleaseAgeExclude` entries to make the install succeed.
+- `pnpm install --frozen-lockfile` must pass
+  `vp run policy:check`. If a version is too new, regenerate
+  the lockfile onto a version that clears the ten-day gate.
 - Cleanup: remove the worktree and `/tmp/mfdoctor-repro-*` when the report
   has the evidence it needs. Do not delete the reporter's clone outside that
   temp dir.

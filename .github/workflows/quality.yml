@@ -24,6 +24,7 @@ jobs:
       - run: vp run lint
       - run: vp run knip
       - run: vp run changeset:check
+      - run: vp run policy:check
       # Examples resolve @tonoizer/mfdoctor/* from dist/; build before typecheck.
       - run: vp run --filter . build
       - run: vp run inventory:check
