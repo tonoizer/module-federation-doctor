@@ -10,7 +10,7 @@ const mfOptions = {
 };
 
 module.exports = async () => {
-  // Vite 5 keeps its federation plugin ESM-only. The async import is the
+  // Vite 6 keeps its federation plugin ESM-only. The async import is the
   // supported CommonJS-config bridge; mfdoctor itself is loaded through its
   // published CommonJS adapter condition above.
   const { federation } = await import("@module-federation/vite");
@@ -19,7 +19,7 @@ module.exports = async () => {
       federation(mfOptions),
       federationDoctor({
         moduleFederation: mfOptions,
-        // Vite 5 CommonJS config is intentionally a packaging/lifecycle cell.
+        // Vite 6 CommonJS config is intentionally a packaging/lifecycle cell.
         rules: {
           "artifact/types-missing": "off",
           "artifact/dts-disabled": "off",
