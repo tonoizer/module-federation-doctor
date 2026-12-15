@@ -46,9 +46,9 @@
       },
       {
         "bundler": "vite",
-        "coverage": ["Vite 5", "CommonJS config", "async ESM bridge", "manifest", "production"],
+        "coverage": ["Vite 6", "CommonJS config", "async ESM bridge", "manifest", "production"],
         "fixture": "examples/compatibility/vite-cjs",
-        "id": "vite-cjs-v5"
+        "id": "vite-cjs-v6"
       },
       {
         "bundler": "vite",
@@ -90,7 +90,7 @@
       {
         "bundler": "vite",
         "coverage": [
-          "Vite 5",
+          "Vite 6",
           "ESM config",
           "two federation plugin instances",
           "per-instance manifest and stats ownership",

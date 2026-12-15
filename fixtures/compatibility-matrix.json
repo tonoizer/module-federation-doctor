@@ -47,12 +47,12 @@
       "coverage": ["Vite 8", "ESM config", "manifest", "stats", "production"]
     },
     {
-      "id": "vite-cjs-v5",
+      "id": "vite-cjs-v6",
       "fixture": "examples/compatibility/vite-cjs",
       "bundler": "vite",
-      "package": "@mfdoctor-example/vite-cjs-v5",
+      "package": "@mfdoctor-example/vite-cjs-v6",
       "expectedErrors": 0,
-      "coverage": ["Vite 5", "CommonJS config", "async ESM bridge", "manifest", "production"]
+      "coverage": ["Vite 6", "CommonJS config", "async ESM bridge", "manifest", "production"]
     },
     {
       "id": "vite-nitro-react",
@@ -133,7 +133,7 @@
       "package": "@mfdoctor-example/vite-multi-instance",
       "expectedErrors": 0,
       "coverage": [
-        "Vite 5",
+        "Vite 6",
         "ESM config",
         "two federation plugin instances",
         "per-instance manifest and stats ownership",
