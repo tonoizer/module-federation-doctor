@@ -25,13 +25,10 @@ minimumReleaseAge: 14400
 minimumReleaseAgeStrict: true
 # Fail closed when registry metadata does not provide a publication timestamp.
 minimumReleaseAgeIgnoreMissingTime: false
-# Dependabot/GHSA patch releases below are explicitly used by this lockfile.
-# Keep these entries exact; do not broaden this security exception by package
-# name or wildcard, and keep the ten-day minimum-release policy enabled.
+# Exact versions already installed by pnpm-lock.yaml. `vp run policy:check`
+# rejects age 0, package-name or wildcard excludes, and excludes the lockfile does not install.
+# @voidzero-dev/vite-plus-*@0.2.9 is the reviewed toolchain for the rolldown compatibility cell.
 minimumReleaseAgeExclude:
-  # Vite+ 0.2.9 is the reviewed toolchain selected for the v1 build migration.
-  # Keep every exception exact so future Vite+ releases still wait ten days.
-  - vite-plus@0.2.9
   - "@voidzero-dev/vite-plus-core@0.2.9"
   - "@voidzero-dev/vite-plus-darwin-arm64@0.2.9"
   - "@voidzero-dev/vite-plus-darwin-x64@0.2.9"
@@ -41,14 +38,12 @@ minimumReleaseAgeExclude:
   - "@voidzero-dev/vite-plus-linux-x64-musl@0.2.9"
   - "@voidzero-dev/vite-plus-win32-arm64-msvc@0.2.9"
   - "@voidzero-dev/vite-plus-win32-x64-msvc@0.2.9"
-  - js-yaml@3.15.1 || 4.3.1
 # Reject releases whose npm trust evidence is weaker than an earlier release.
 trustPolicy: no-downgrade
 # Vite 5.4.21 is the security backport for intentional Vite 5 compatibility cells.
 # It was published after Vite 7.1.11 adopted OIDC trusted publishing, so pnpm's
 # publish-date-based trust check treats the backport as a downgrade (provenance
 # vs trusted publisher) even though it is the correct Vite 5 patch line.
-# Keep this exact; do not broaden by package name or wildcard.
 trustPolicyExclude:
   - vite@5.4.21
 # Re-check the lockfile against the registry; do not treat it as implicitly trusted.

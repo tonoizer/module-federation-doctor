@@ -101,10 +101,10 @@ upstream `mf` skill, not this playbook.
 These rules apply when changing this repository. Diagnosing a consumer app
 stays in the loop above.
 
-- Keep the pnpm `minimumReleaseAge` gate in `pnpm-workspace.yaml` (strict, ten
-  days, fail closed when a publish time is missing). Do not add
-  `minimumReleaseAgeExclude` entries. If a version is too new, regenerate the
-  lockfile onto a version that clears the gate.
+- `vp run policy:check` keeps the ten-day `minimumReleaseAge`
+  gate (strict, fail closed when a publish time is missing) and allows only
+  exact excludes that `pnpm-lock.yaml` already installs. If a version is too
+  new, regenerate the lockfile onto a version that clears the gate.
 - Stay a post-emit doctor. Do not add items from the out-of-scope list. A
   bundler adapter is allowed only when the maintainer asks.
 - Open pull requests. Do not merge them. Keep each pull request to one purpose.
