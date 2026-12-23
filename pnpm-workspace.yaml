@@ -81,6 +81,9 @@ dangerouslyAllowAllBuilds: false
 # injection via line terminator after a comment token. Drop when
 # launch-editor pins >=1.11.0.
 overrides:
+  # GHSA-wp8c-jm64-5g84: use the compatible parent that supports parse5 8.
+  "rehype-raw@7.0.0>hast-util-raw": 9.2.2
+  "hast-util-raw@9.2.2>parse5": 8.1.1
   react-router: 8.3.0
   "nanoid@3": 3.3.18
   "fast-uri@3": 3.1.8
