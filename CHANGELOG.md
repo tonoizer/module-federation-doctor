@@ -1,5 +1,12 @@
 # @tonoizer/mfdoctor
 
+## 2.0.5
+
+### Patch Changes
+
+- c06ae09: Report `federation/version-conflict` when a consumer range is unsatisfied even if that project has no installed version, and treat `workspace:` requiredVersion prefixes the same way as project-level shared version checks.
+- da5cfdd: Stop scheduling queued analysis work after a worker fails, while preserving the original error and the order of successful results.
+
 ## 2.0.4
 
 ### Patch Changes
