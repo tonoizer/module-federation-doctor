@@ -10,6 +10,11 @@ import type {
 } from "./types.js";
 import { compareCodePoint } from "./utils.js";
 
+/** Match project-level `shared/version-unsatisfied`: strip pnpm `workspace:` prefixes. */
+function cleanSharedRange(range: string): string {
+  return range === "*" || range === "workspace:*" ? "*" : range.replace(/^workspace:/, "");
+}
+
 export interface FederationOracleFinding {
   ruleId: string;
   project: string;
@@ -265,31 +270,36 @@ export function evaluateFederationWorkspaceOracle(
         details: { package: name, kind: "mismatch" },
       });
     }
-    const versions = entries
-      .map((entry) => ({
-        project: nodeScope(entry.node),
-        ...(entry.node.instanceId ? { federationInstanceId: entry.node.instanceId } : {}),
-        version: entry.node.project.dependencies.installed[name],
-        range: entry.shared?.requiredVersion,
-      }))
-      .filter((entry) => entry.version);
+    const participants = entries.map((entry) => ({
+      project: nodeScope(entry.node),
+      ...(entry.node.instanceId ? { federationInstanceId: entry.node.instanceId } : {}),
+      version: entry.node.project.dependencies.installed[name],
+      range: entry.shared?.requiredVersion,
+    }));
+    const versions = participants.filter((entry) => entry.version);
     if (
       versions.some((left) =>
-        versions.some(
-          (right) =>
-            left.version &&
-            typeof right.range === "string" &&
-            semver.valid(left.version) &&
-            semver.validRange(right.range) &&
-            !semver.satisfies(left.version, right.range),
-        ),
+        participants.some((right) => {
+          if (!left.version || typeof right.range !== "string") return false;
+          const range = cleanSharedRange(right.range);
+          return (
+            !!semver.valid(left.version) &&
+            !!semver.validRange(range) &&
+            !semver.satisfies(left.version, range)
+          );
+        }),
       )
     ) {
       findings.push({
         ruleId: "federation/version-conflict",
         project: versions[0]?.project ?? "federation",
         message: `"${name}" versions do not satisfy all consumer ranges.`,
-        evidence: { package: name, versions },
+        evidence: {
+          package: name,
+          versions: participants.filter(
+            (entry) => entry.version || typeof entry.range === "string",
+          ),
+        },
       });
     }
     const consumersWithoutFallback = entries.filter((entry) => entry.shared?.import === false);
