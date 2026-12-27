@@ -10109,6 +10109,15 @@
           },
           {
             "name": "rspack"
+          },
+          {
+            "name": "rsbuild"
+          },
+          {
+            "name": "webpack"
+          },
+          {
+            "name": "modern"
           }
         ],
         "bundlers": [
@@ -10117,6 +10126,15 @@
           },
           {
             "name": "rspack"
+          },
+          {
+            "name": "rsbuild"
+          },
+          {
+            "name": "webpack"
+          },
+          {
+            "name": "modern"
           }
         ]
       },

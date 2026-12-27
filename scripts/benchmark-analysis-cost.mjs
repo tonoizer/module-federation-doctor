@@ -691,7 +691,7 @@ async function runWorkspaceFixture(fixtureName, fixture, rootInfo, failures) {
       elapsedMs: Math.round((performance.now() - started) * 100) / 100,
       peakRssBytes: highWaterRssBytes(),
       budget: discovery.budget,
-      semantic: normalizeWorkspaceResult(fixtureName, result, rootInfo.realRootPath),
+      semantic: normalizeWorkspaceResult(fixtureName, result, rootInfo.rootRealPath),
     });
   }
   const first = runs[0];
@@ -848,7 +848,7 @@ const scaleResults = await runSyntheticScaleBenchmarks(scales, failures);
 const semantic = {
   schemaVersion: 1,
   analysis: results.map((row) =>
-    normalizeAnalysisRow(row, fixtureRoots.get(row.fixture).realRootPath),
+    normalizeAnalysisRow(row, fixtureRoots.get(row.fixture).rootRealPath),
   ),
   workspaces: workspaceSemanticResults,
 };

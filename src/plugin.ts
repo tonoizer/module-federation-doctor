@@ -728,11 +728,14 @@ export function attachDoctorAfterEmit(
     const emittedAssets = prefixedEmittedAssets(output);
     const result = await analyzeBuild(configured, emittedAssets, diagnostics, [output]);
     if (result.exitCode === 0) return;
-    const ErrorCtor = compiler.webpack?.WebpackError ?? Error;
-    // Single policy failure diagnostic, findings already printed by writeReports.
-    compilation.errors.push(
-      new ErrorCtor(`mfdoctor policy failed. See terminal output and .mf/doctor/report.json.`),
-    );
+    // Incomplete analysis is exit 2, not a policy failure. failAfterCollect throws that distinction.
+    if (result.exitCode !== 2) {
+      const ErrorCtor = compiler.webpack?.WebpackError ?? Error;
+      // Single policy failure diagnostic, findings already printed by writeReports.
+      compilation.errors.push(
+        new ErrorCtor(`mfdoctor policy failed. See terminal output and .mf/doctor/report.json.`),
+      );
+    }
     failAfterCollect(result);
   });
 }

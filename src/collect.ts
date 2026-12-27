@@ -252,10 +252,16 @@ type AstNode = {
 
 function parserLanguage(file: string): "js" | "jsx" | "ts" | "tsx" | "dts" {
   const normalized = file.toLowerCase();
-  if (normalized.endsWith(".d.ts")) return "dts";
+  if (
+    normalized.endsWith(".d.ts") ||
+    normalized.endsWith(".d.mts") ||
+    normalized.endsWith(".d.cts")
+  )
+    return "dts";
   if (normalized.endsWith(".tsx")) return "tsx";
   if (normalized.endsWith(".jsx")) return "jsx";
-  if (normalized.endsWith(".ts")) return "ts";
+  if (normalized.endsWith(".ts") || normalized.endsWith(".mts") || normalized.endsWith(".cts"))
+    return "ts";
   return "js";
 }
 

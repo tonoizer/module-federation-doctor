@@ -538,11 +538,15 @@ function collectionEntries(
   const result: CanonicalConfigEntry[] = [];
   if (safeArray(value)) {
     const lengthDescriptor = descriptor(value, "length");
-    const length =
-      lengthDescriptor && "value" in lengthDescriptor && typeof lengthDescriptor.value === "number"
-        ? lengthDescriptor.value
-        : 0;
-    if (length < 0) return [opaqueCollection(path, diagnostics)];
+    if (
+      !lengthDescriptor ||
+      !("value" in lengthDescriptor) ||
+      typeof lengthDescriptor.value !== "number" ||
+      !Number.isSafeInteger(lengthDescriptor.value) ||
+      lengthDescriptor.value < 0
+    )
+      return [opaqueCollection(path, diagnostics)];
+    const length = lengthDescriptor.value;
     if (!consumeWidth(length, path, diagnostics, budget))
       return [opaqueCollection(path, diagnostics, "limit-width")];
     for (let index = 0; index < length; index += 1) {

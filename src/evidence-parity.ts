@@ -48,7 +48,9 @@ const DEFAULT_LIMITS: Required<ParityLimits> = {
 const SECRET_KEY = /token|cookie|authorization|password|secret|api[-_]?key/i;
 const PRIVATE_KEY = /^(?:props|source|factory|factories|body|headers|stack)$/i;
 const CREDENTIAL_URL = /([a-z][a-z0-9+.-]{0,32}:\/\/)([^/\s:@]{1,256}):([^/\s@]{1,256})@/gi;
-const SECRET_QUERY = /([?&](?:token|authorization|password|secret|api[-_]?key)=)[^&#\s]{0,2048}/gi;
+const SECRET_QUERY =
+  /([?&](?:token|authorization|password|secret|api[-_]?key|signature|sig)=)[^&#\s]{0,2048}/gi;
+const BEARER_TOKEN = /\bBearer\s+[A-Za-z0-9._~+/=-]{16,2048}/gi;
 const WINDOWS_PATH = /^[A-Za-z]:[\\/]/;
 const DRIFT_CLASSES = new Set<DriftClass>([
   "bug",
@@ -78,7 +80,10 @@ function limitsWithDefaults(options?: ParityLimits): Required<ParityLimits> {
 
 function redactString(value: string): string {
   if (WINDOWS_PATH.test(value) || path.isAbsolute(value)) return "[PATH]";
-  return value.replace(CREDENTIAL_URL, "$1[REDACTED]@").replace(SECRET_QUERY, "$1[REDACTED]");
+  return value
+    .replace(CREDENTIAL_URL, "$1[REDACTED]@")
+    .replace(SECRET_QUERY, "$1[REDACTED]")
+    .replace(BEARER_TOKEN, "Bearer [REDACTED]");
 }
 
 function pointerPart(value: string | number): string {

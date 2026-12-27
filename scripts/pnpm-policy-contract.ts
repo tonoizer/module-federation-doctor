@@ -88,7 +88,7 @@ function versionsFor(entry: string): { name: string; versions: string[] } | unde
 function lockfileHas(lockfile: string, name: string, version: string): boolean {
   const needle = `${name}@${version}`;
   const escaped = needle.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  return new RegExp(`${escaped}(?![0-9])`).test(lockfile);
+  return new RegExp(`(?:^|[^A-Za-z0-9@/_.-])${escaped}(?![0-9A-Za-z._-])`).test(lockfile);
 }
 
 export function checkPnpmPolicy(workspaceSource: string, lockfileSource: string): string[] {

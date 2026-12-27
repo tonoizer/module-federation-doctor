@@ -1240,7 +1240,7 @@ export interface RuntimeAnalysisResult {
     projects: number;
     findings: number;
   };
-  exitCode: 0 | 1;
+  exitCode: 0 | 1 | 2;
   /** Additive v2/debug metadata for runtime evidence rollout. */
   evidence?: EvidenceAnalysisMetadata;
 }

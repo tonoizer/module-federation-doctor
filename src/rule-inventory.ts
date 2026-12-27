@@ -481,7 +481,6 @@ type RulePlan = {
 
 const ALL = ["vite", "rspack", "rsbuild", "webpack", "modern"] as const;
 const VITE = ["vite"] as const;
-const VITE_RSPACK = ["vite", "rspack"] as const;
 const RSBUILD = ["rsbuild"] as const;
 const RSPACK_FAMILY = ["rspack", "rsbuild"] as const;
 const WEBPACK_FAMILY = ["rspack", "rsbuild", "webpack", "modern"] as const;
@@ -1403,7 +1402,6 @@ const plans: Record<string, RulePlan> = {
     "project",
     "high",
     "Consumer targetKind (experiments.target, vite.target, or unambiguous builds.targetKind) plus a classifiable remoteEntry suffix are exact for this pairing check. Missing targetKind skips.",
-    VITE_RSPACK,
   ),
   "bridge/vue-share-missing": plan(
     1,
