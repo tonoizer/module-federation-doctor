@@ -11,19 +11,29 @@ const adapterCases = JSON.parse(
   fs.readFileSync(path.join(root, "fixtures/adapters/cases.json"), "utf8"),
 );
 
-/** @type {Array<{ filter: string; dir: string; bundler: string; ruleIds: string[]; incompleteReasons?: string[] }>} */
+/** @type {Array<{ filter: string; dir: string; bundler: string; ruleIds: string[]; findingIds: string[]; summary: { errors: number; warnings: number; info: number }; incompleteReasons: string[] }>} */
 const cells = adapterCases.emit ?? [];
 if (cells.length === 0) {
   process.stdout.write("FAIL fixtures/adapters/cases.json missing emit cells\n");
   process.exit(1);
 }
 
-function assertRules(label, ruleIds, findings) {
+function assertRules(label, ruleIds, findingIds, findings) {
+  const uniqueFindings = [...new Set(findings)].sort();
+  const expectedFindings = [...findingIds].sort();
   const missing = ruleIds.filter((ruleId) => !findings.includes(ruleId));
-  const ok = missing.length === 0;
+  const unexpected = uniqueFindings.filter((ruleId) => !expectedFindings.includes(ruleId));
+  const absent = expectedFindings.filter((ruleId) => !uniqueFindings.includes(ruleId));
+  const ok =
+    missing.length === 0 &&
+    unexpected.length === 0 &&
+    absent.length === 0 &&
+    uniqueFindings.join("\0") === expectedFindings.join("\0");
   process.stdout.write(`${ok ? "ok" : "FAIL"} ${label}\n`);
   if (!ok) {
-    process.stdout.write(`  missing: ${missing.join(", ")}\n`);
+    process.stdout.write(`  missing: ${missing.join(", ") || "(none)"}\n`);
+    process.stdout.write(`  unexpected: ${unexpected.join(", ") || "(none)"}\n`);
+    process.stdout.write(`  absent: ${absent.join(", ") || "(none)"}\n`);
     process.stdout.write(`  found: ${findings.join(", ") || "(none)"}\n`);
   }
   return ok;
@@ -48,7 +58,18 @@ for (const cell of cells) {
   }
   const report = JSON.parse(fs.readFileSync(reportPath, "utf8"));
   const findings = (report.findings ?? []).map((finding) => finding.ruleId);
-  if (!assertRules(cell.dir, cell.ruleIds, findings)) failed = true;
+  if (!assertRules(cell.dir, cell.ruleIds, cell.findingIds, findings)) failed = true;
+  const summary = report.summary ?? {};
+  if (
+    summary.errors !== cell.summary.errors ||
+    summary.warnings !== cell.summary.warnings ||
+    summary.info !== cell.summary.info
+  ) {
+    process.stdout.write(
+      `FAIL ${cell.dir} summary errors:${summary.errors} warnings:${summary.warnings} info:${summary.info} !== errors:${cell.summary.errors} warnings:${cell.summary.warnings} info:${cell.summary.info}\n`,
+    );
+    failed = true;
+  }
 
   const projectPath = path.join(root, cell.dir, ".mf/doctor/project.json");
   if (!fs.existsSync(projectPath)) {
@@ -62,16 +83,20 @@ for (const cell of cells) {
     process.stdout.write(`FAIL ${cell.dir} bundler ${recorded ?? "(none)"} !== ${cell.bundler}\n`);
     failed = true;
   }
-  const expectedIncomplete = cell.incompleteReasons ?? [];
-  if (expectedIncomplete.length > 0) {
-    const incomplete = report.status?.incompleteReasons ?? [];
-    const missingIncomplete = expectedIncomplete.filter((reason) => !incomplete.includes(reason));
-    if (missingIncomplete.length > 0) {
-      process.stdout.write(
-        `FAIL ${cell.dir} missing incompleteReasons ${missingIncomplete.join(", ")} (${incomplete.join(", ") || "none"})\n`,
-      );
-      failed = true;
-    }
+  const expectedIncomplete = [...(cell.incompleteReasons ?? [])].sort();
+  const incomplete = [...(report.status?.incompleteReasons ?? [])].sort();
+  if (incomplete.join("\0") !== expectedIncomplete.join("\0")) {
+    process.stdout.write(
+      `FAIL ${cell.dir} incompleteReasons ${incomplete.join(", ") || "none"} !== ${expectedIncomplete.join(", ") || "none"}\n`,
+    );
+    failed = true;
+  }
+  const expectComplete = expectedIncomplete.length === 0;
+  if (report.status?.complete !== expectComplete) {
+    process.stdout.write(
+      `FAIL ${cell.dir} status.complete ${String(report.status?.complete)} !== ${String(expectComplete)}\n`,
+    );
+    failed = true;
   }
 }
 

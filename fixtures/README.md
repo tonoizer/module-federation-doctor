@@ -5,9 +5,8 @@
 - `artifact-react-dom-server-in-web`: web (fires) vs SSR/node (quiet) facts for
   `artifact/react-dom-server-in-web` (#329).
 - `diagnostics`: rule, redaction, ordering, and failure cases.
-- `diagnostics/runtime-plugins`: local runtime plugin contract samples (invalid factory/name, createScript CORS asymmetry, valid parity).
 - `dynamic-imports`: supported and unresolved dynamic MF import patterns (MFDOCTOR-105).
-- `manifests`: valid and malformed Module Federation artifacts.
+- `manifests`: malformed Module Federation artifacts.
 - `mf-bridge-entry`: in-repo mf-toolkit **mf-bridge** shapes, remote `./entry`
   exporting `register` / `createMFEntry` / `defineMFEntry` stubs; host lazy
   `register={() => import('remote/entry')}` plus golden `.mf/doctor/project.json`

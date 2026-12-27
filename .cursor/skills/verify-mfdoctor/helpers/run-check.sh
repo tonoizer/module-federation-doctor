@@ -36,7 +36,6 @@ if [[ "$doctor_ec" -ne 0 ]]; then
   cat "$EVIDENCE_DIR/doctor-stderr.txt" >&2 || true
   exit 2
 fi
-# Keep a small doctor snippet in evidence (full capabilities is large but useful)
 cp "$doctor_out" "$EVIDENCE_DIR/doctor-stdout.json"
 
 mkdir -p "$TMP_ROOT"

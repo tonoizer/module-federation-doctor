@@ -1159,10 +1159,12 @@ function createViteFamilyHooks(configured: DoctorOptions) {
       bundle?: Record<string, unknown>,
     ) {
       // Runtime plugin context may expose public Rolldown/Vite meta on `this`.
+      // Unplugin's hook `this` type omits the public Vite/Rolldown `meta` bag.
       const meta = (this as unknown as { meta?: ViteHookMeta } | undefined)?.meta;
       await run("writeBundle", meta, outputOptions, bundle);
     },
     async closeBundle(this: unknown) {
+      // Unplugin's hook `this` type omits the public Vite/Rolldown `meta` bag.
       const meta = (this as unknown as { meta?: ViteHookMeta } | undefined)?.meta;
       await run("closeBundle", meta);
     },

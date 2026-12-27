@@ -2,7 +2,8 @@ import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import type { UnpluginContextMeta, UnpluginOptions } from "unplugin";
+import type { UnpluginContextMeta } from "unplugin";
+import { asSinglePlugin } from "../helpers/plugin.js";
 import { rsbuildDoctor, rspackDoctor, webpackDoctor } from "../../src/plugin.js";
 
 const roots: string[] = [];
@@ -26,11 +27,6 @@ async function projectRoot(name: string): Promise<string> {
     }),
   );
   return root;
-}
-
-function asSinglePlugin(value: UnpluginOptions | UnpluginOptions[]): UnpluginOptions {
-  expect(Array.isArray(value)).toBe(false);
-  return value as UnpluginOptions;
 }
 
 describe("webpack-family resolve.alias collection", () => {

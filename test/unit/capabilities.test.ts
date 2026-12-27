@@ -17,6 +17,21 @@ describe("CLI capabilities discovery contract", () => {
   it("publishes a versioned operation contract and derives command discovery from it", async () => {
     const capabilities = await loadCliCapabilities();
     const operationNames = Object.keys(CLI_OPERATIONS).sort();
+    expect(operationNames).toEqual(
+      [
+        "baseline",
+        "capabilities",
+        "check",
+        "compare",
+        "federation",
+        "help",
+        "probe",
+        "prompt",
+        "rules",
+        "runtime",
+        "workspace",
+      ].sort(),
+    );
     expect(capabilities.operations.schemaVersion).toBe(1);
     expect(Object.keys(capabilities.operations.commands).sort()).toEqual(operationNames);
     expect(Object.keys(capabilities.commands).sort()).toEqual(operationNames);

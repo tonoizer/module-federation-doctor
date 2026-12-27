@@ -66,6 +66,9 @@ describe("public evidence reader", () => {
 
     expect(compareV1Outputs(projectFixture, projectedProject).equal).toBe(true);
     expect(compareV1Outputs(reportFixture, projectedReport).equal).toBe(true);
+    expect(projectedProject.project.name).toBe(projectFixture.project.name);
+    expect(projectedProject.project.root).toBe("[PATH]");
+    expect(projectedReport.summary).toEqual(reportFixture.summary);
   });
 
   it("fails an opted-in projection atomically at the evidence boundary", () => {
@@ -108,6 +111,7 @@ describe("public evidence reader", () => {
   });
 
   it("accepts large schema-valid v1 values during migration", () => {
+    // The fixture is a JSON document, not a full ProjectFacts value, so the oversized root is applied loosely.
     const input = structuredClone(projectFixture) as Record<string, any>;
     input.project.root = `/workspace/${"x".repeat(1_100_000)}`;
     const graph = migrateProjectFacts(input as never);
@@ -116,6 +120,7 @@ describe("public evidence reader", () => {
 
   it("rejects cyclic graphs with an integrity error while calculating legacy limits", () => {
     const graph = migrateProjectFacts(projectFixture as never);
+    // A self-reference cannot be expressed with the EvidenceValue union.
     const cyclic = {} as Record<string, any>;
     cyclic.self = cyclic;
     graph.assertions.find((item) => item.predicate === "project.imports")!.value = cyclic;

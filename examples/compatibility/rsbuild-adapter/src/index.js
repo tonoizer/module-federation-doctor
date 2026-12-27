@@ -1,1 +1,1 @@
-export default "rsbuild-multi-entry";
+export {};

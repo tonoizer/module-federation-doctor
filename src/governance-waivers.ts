@@ -289,7 +289,10 @@ function validateContext(context: GovernanceWaiverEvaluationContext): void {
 
 function identityValue(identity: SemanticIdentity | undefined, name: string): string | undefined {
   const value =
-    identity === undefined ? undefined : (identity as unknown as Record<string, unknown>)[name];
+    identity === undefined
+      ? undefined
+      : // Kind-specific dimension fields are not on SemanticIdentity.
+        (identity as unknown as Record<string, unknown>)[name];
   return typeof value === "string" ? value : undefined;
 }
 
@@ -351,7 +354,7 @@ function selectorMatch(
       reason: "evaluation scope conflicts with the finding scope",
       conflicts: scope.conflicts,
     };
-  if (context.environment === undefined || context.environment.toLowerCase() === "unknown")
+  if (context.environment === undefined)
     return {
       outcome: "unknown",
       reason: "evaluation environment is missing",

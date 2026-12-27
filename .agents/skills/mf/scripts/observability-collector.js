@@ -3,28 +3,13 @@
 const fs = require('fs');
 const http = require('http');
 const path = require('path');
+const { parseArgs } = require('./parse-args.cjs');
 
 const DEFAULT_PORT = 17891;
 const DEFAULT_IDLE_MS = 10 * 60 * 1000;
 const MAX_BODY_BYTES = 1024 * 1024;
 const COLLECTOR_PATH = '/__mf_observability';
 
-function parseArgs(argv) {
-  const args = {};
-  for (let i = 2; i < argv.length; i++) {
-    const arg = argv[i];
-    if (arg.startsWith('--')) {
-      const eqIdx = arg.indexOf('=');
-      if (eqIdx >= 0) {
-        args[arg.slice(2, eqIdx)] = arg.slice(eqIdx + 1);
-      } else {
-        args[arg.slice(2)] = argv[i + 1] || '';
-        i++;
-      }
-    }
-  }
-  return args;
-}
 
 function normalizePort(value) {
   const port = Number(value || DEFAULT_PORT);

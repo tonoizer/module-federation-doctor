@@ -95,9 +95,17 @@ describe("modern.js adapter", () => {
     );
     expect(registered).toHaveLength(1);
     expect(registered[0]?.[0]).toBe("module-federation-doctor");
-    // Public Rspack entry factory, escape hatch must not invent a private plugin.
-    expect(typeof rspackModuleFederationDoctorPlugin).toBe("function");
-    expect(registered[0]?.[1]).toMatchObject({ apply: expect.any(Function) });
+    const publicPlugin = rspackModuleFederationDoctorPlugin({
+      moduleFederation: { name: "escape" },
+    });
+    expect(publicPlugin).toMatchObject({ apply: expect.any(Function) });
+    const registeredPlugin = registered[0]?.[1];
+    expect(registeredPlugin).toBeDefined();
+    expect(registeredPlugin).toMatchObject({ apply: expect.any(Function) });
+    expect((registeredPlugin as { name?: string }).name).not.toBe("ModuleFederationDoctor");
+    expect(Object.keys(registeredPlugin as object).sort()).toEqual(
+      Object.keys(publicPlugin as object).sort(),
+    );
   });
 
   it("records immutable public context and falls back to Modern utils", () => {

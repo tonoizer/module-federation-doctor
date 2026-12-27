@@ -261,12 +261,18 @@ describe("shared/subpath-version-unresolved", () => {
   it("proves the resolved fixture stays quiet through mfdoctor check", async () => {
     const root = await copyFixture("resolved");
     // Seed an installed parent so Vite can inherit `react/`'s provider version.
-    await fs.mkdir(path.join(root, "node_modules/react"), { recursive: true });
+    // The fixture copy keeps the pnpm symlink, and those store files are hardlinked
+    // across React versions. Replace the link before writing the stub package.
+    const reactRoot = path.join(root, "node_modules/react");
+    await fs.rm(reactRoot, { recursive: true, force: true });
+    await fs.mkdir(reactRoot, { recursive: true });
     await fs.writeFile(
-      path.join(root, "node_modules/react/package.json"),
+      path.join(reactRoot, "package.json"),
       JSON.stringify({ name: "react", version: "19.1.1", main: "index.js" }),
     );
-    await fs.writeFile(path.join(root, "node_modules/react/index.js"), "module.exports = {};\n");
+    await fs.writeFile(path.join(reactRoot, "index.js"), "module.exports = {};\n");
+    const fixtureReact = path.join(fixtures, "resolved/node_modules/react/index.js");
+    expect(await fs.readFile(fixtureReact, "utf8")).not.toBe("module.exports = {};\n");
 
     const { exitCode, report } = await checkFixture(root);
     expect(

@@ -255,8 +255,12 @@ function runtimeEvidenceRule(id: MigratedRuntimeEvidenceRuleId): EvidenceAwareRu
   return {
     meta: requireRuleInventoryEntry(id),
     evaluate(context: EvidenceRuleContext) {
-      const traces = context.options.runtimeTraces as RuntimeTraceReport[] | undefined;
-      const projects = context.options.runtimeProjects as ProjectFacts[] | undefined;
+      const traces = Array.isArray(context.options.runtimeTraces)
+        ? (context.options.runtimeTraces as RuntimeTraceReport[])
+        : undefined;
+      const projects = Array.isArray(context.options.runtimeProjects)
+        ? (context.options.runtimeProjects as ProjectFacts[])
+        : undefined;
       if (!traces?.length || !projects?.length) {
         return {
           outcome: "unknown" as const,

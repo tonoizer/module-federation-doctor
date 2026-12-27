@@ -1,5 +1,3 @@
-const MAP_CONCURRENCY = 8;
-
 /**
  * Map inputs with a fixed worker limit while keeping input order. On failure,
  * reject promptly and skip queued work; already-started mappers may finish.
@@ -25,8 +23,6 @@ export async function mapBounded<T, R>(
     }
   }
 
-  await Promise.all(
-    Array.from({ length: Math.min(MAP_CONCURRENCY, items.length) }, () => worker()),
-  );
+  await Promise.all(Array.from({ length: Math.min(8, items.length) }, () => worker()));
   return results;
 }

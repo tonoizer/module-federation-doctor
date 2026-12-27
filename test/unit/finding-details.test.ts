@@ -134,6 +134,14 @@ describe("typed finding details (#136)", () => {
       evidence: { package: "react" },
     });
     expect(left).toBe(right);
+    expect(left).toMatch(/^[a-f0-9]{64}$/);
+    expect(
+      fingerprint({
+        ruleId: "shared/unused",
+        project: "remote",
+        evidence: { package: "react" },
+      }),
+    ).not.toBe(left);
     // Contrapositive: putting schema version into evidence WOULD churn fingerprints
     const poisoned = fingerprint({
       ruleId: "shared/unused",

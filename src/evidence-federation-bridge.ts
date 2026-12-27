@@ -90,8 +90,10 @@ function federationEvidenceRule(id: MigratedFederationEvidenceRuleId): EvidenceA
   return {
     meta: requireRuleInventoryEntry(id),
     async evaluate(context: EvidenceRuleContext) {
-      const oracleFindings =
-        (context.options.oracleFindings as readonly FederationOracleFinding[] | undefined) ?? [];
+      const injected = context.options.oracleFindings;
+      const oracleFindings = Array.isArray(injected)
+        ? (injected as readonly FederationOracleFinding[])
+        : [];
       const findings = filterOracleFindingsForSubject(oracleFindings, id, context.subject).map(
         toOracleEvidenceFinding,
       );

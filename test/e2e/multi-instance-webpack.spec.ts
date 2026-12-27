@@ -72,11 +72,9 @@ for (const fixture of ADAPTER_FIXTURES) {
       "data-status",
       "passed",
     );
-    await expect(page.getByTestId("multi-instance-adapter")).toHaveText(instanceValue(fixture));
+    await expect(page.getByTestId("multi-instance-adapter")).toHaveText(
+      fixture.instances[0]!.expectedValue,
+    );
     expect(browserErrors, `${fixture.name} browser errors`).toEqual([]);
   });
-}
-
-function instanceValue(fixture: (typeof ADAPTER_FIXTURES)[number]): string {
-  return fixture.instances[0]!.expectedValue;
 }

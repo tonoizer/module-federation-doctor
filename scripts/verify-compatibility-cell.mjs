@@ -24,7 +24,7 @@ const matrixPath = path.join(root, "fixtures/compatibility-matrix.json");
 const matrix = JSON.parse(await fs.readFile(matrixPath, "utf8"));
 const matrixCell = matrix.localCi.find((cell) => cell.id === cellId);
 assert.ok(matrixCell, `unknown compatibility-matrix cell: ${cellId}`);
-const bundlerId = matrixCell?.bundler ?? cellId;
+const bundlerId = matrixCell.bundler;
 
 const doctorDir = path.resolve(exampleDir, ".mf/doctor");
 const projectPath = path.join(doctorDir, "project.json");
@@ -72,7 +72,7 @@ if (terminalLog) {
   // Quiet success (#46): clean builds may omit the mfdoctor findings block.
   // Still require some mfdoctor-related signal in the captured build log, or
   // accept quiet success when the report itself has zero findings.
-  const hasDoctorSignal = /mfdoctor|doctor\/|findings|mfdoctor/i.test(log);
+  const hasDoctorSignal = /mfdoctor/i.test(log);
   const quietClean = report.findings.length === 0;
   assert.ok(hasDoctorSignal || quietClean, `terminal log missing mfdoctor output: ${terminalLog}`);
 }

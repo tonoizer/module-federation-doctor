@@ -152,8 +152,6 @@ const userDataDir =
   DEFAULT_USER_DATA_DIR;
 const json = hasFlag('json');
 const dryRun = hasFlag('dry-run');
-const restartDebugProfile =
-  hasFlag('restart') || hasFlag('restart-debug-profile');
 
 if (!Number.isInteger(port) || port <= 0 || port > 65535) {
   print(
@@ -198,11 +196,8 @@ if (dryRun) {
       chrome,
       args,
       userDataDir,
-      restartDebugProfile,
       message:
-        restartDebugProfile
-          ? 'Dry run only. This would restart the fixed Chrome debug profile with remote debugging enabled.'
-          : 'Dry run only. This would launch the fixed Chrome debug profile with remote debugging enabled.',
+        'Dry run only. This would launch the fixed Chrome debug profile with remote debugging enabled.',
     },
     json,
   );
@@ -299,11 +294,8 @@ print(
     args,
     userDataDir,
     lastError: ready.error,
-    restartDebugProfile,
     message:
-      restartDebugProfile
-        ? 'Chrome debug port did not become available after restarting the fixed debug profile. Ask the user to close that debug Chrome window manually or choose another debug port before continuing.'
-        : 'Chrome debug port did not become available after launching the fixed debug profile. The profile may already be open without remote debugging, or the port may be blocked. Ask the user to close that debug Chrome window or choose another debug port before continuing.',
+      'Chrome debug port did not become available after launching the fixed debug profile. The profile may already be open without remote debugging, or the port may be blocked. Ask the user to close that debug Chrome window or choose another debug port before continuing.',
   },
   json,
 );

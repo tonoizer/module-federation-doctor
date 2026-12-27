@@ -81,10 +81,18 @@ describe("ui graphs", () => {
     });
     const report = reportFromFindings([host, remote], []);
     const ui = buildUiPayload([host, remote], report);
-    expect(ui.graphs.remotes.edges.some((edge) => edge.source === "project:host")).toBe(true);
-    expect(ui.graphs.shared.nodes.some((node) => node.id === "shared:react")).toBe(true);
-    expect(ui.graphs.orchestration.nodes.some((node) => node.kind === "expose")).toBe(true);
-    expect(ui.graphs.orchestration.nodes.some((node) => node.id === "runtime:external")).toBe(true);
+    expect(ui.graphs.remotes.edges).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ source: "project:host", target: "project:remote-app" }),
+      ]),
+    );
+    expect(ui.graphs.shared.nodes.map((node) => node.id)).toContain("shared:react");
+    expect(ui.graphs.orchestration.nodes).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ kind: "expose", id: expect.stringContaining("Button") }),
+        expect.objectContaining({ id: "runtime:external" }),
+      ]),
+    );
   });
 
   it("keeps explicit federation groups separate in every graph", () => {

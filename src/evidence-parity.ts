@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import path from "node:path";
+import { escapeJsonPointerSegment } from "./utils.js";
 
 export type DriftClass =
   | "bug"
@@ -81,11 +82,7 @@ function redactString(value: string): string {
 }
 
 function pointerPart(value: string | number): string {
-  return String(value).replaceAll("~", "~0").replaceAll("/", "~1");
-}
-
-function canonicalJson(value: ParityValue): string {
-  return JSON.stringify(value);
+  return escapeJsonPointerSegment(String(value));
 }
 
 function sanitize(value: unknown, limits: Required<ParityLimits>): ParityValue {
@@ -141,7 +138,7 @@ function sanitize(value: unknown, limits: Required<ParityLimits>): ParityValue {
 }
 
 function digest(value: ParityValue): string {
-  return createHash("sha256").update(canonicalJson(value)).digest("hex");
+  return createHash("sha256").update(JSON.stringify(value)).digest("hex");
 }
 
 export function compareV1Outputs(

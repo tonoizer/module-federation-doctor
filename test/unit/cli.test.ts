@@ -808,8 +808,15 @@ describe("CLI arguments", () => {
   });
 
   it("lists rule guidance and rejects an unknown rule", async () => {
-    await expect(main(["rules", "config/name-required"])).resolves.toBe(0);
-    await expect(main(["rules", "not/a-rule"])).resolves.toBe(2);
+    const known = await captureStdout(() => main(["rules", "config/name-required"]));
+    expect(known.code).toBe(0);
+    expect(JSON.parse(known.text)).toMatchObject({
+      id: "config/name-required",
+      defaultSeverity: "error",
+    });
+    const unknown = await captureStderr(() => main(["rules", "not/a-rule"]));
+    expect(unknown.code).toBe(2);
+    expect(unknown.text).toMatch(/not\/a-rule|unknown rule/i);
   });
 
   it("reports inventory adapters as supportedBundlers from mfdoctor rules", async () => {
@@ -1029,8 +1036,13 @@ describe("CLI arguments", () => {
     const dumpDir = path.join(root, ".mf/doctor/diagnostics");
     await expect(fs.access(path.join(dumpDir, "summary.md"))).resolves.toBeUndefined();
     await expect(fs.access(path.join(dumpDir, "report.json"))).resolves.toBeUndefined();
+    const report = JSON.parse(await fs.readFile(reportPath, "utf8")) as {
+      findings: Array<{ ruleId: string; suppressed?: boolean }>;
+    };
+    const eligible = report.findings.filter((finding) => !finding.suppressed).length;
+    expect(eligible).toBeGreaterThan(3);
     const defaultPrompts = await fs.readdir(path.join(dumpDir, "prompts"));
-    expect(defaultPrompts.length).toBeLessThanOrEqual(3);
+    expect(defaultPrompts.length).toBe(3);
 
     await expect(
       main([
@@ -1044,16 +1056,20 @@ describe("CLI arguments", () => {
       ]),
     ).resolves.toBe(0);
     const widerPrompts = await fs.readdir(path.join(dumpDir, "prompts"));
-    expect(widerPrompts.length).toBeGreaterThanOrEqual(defaultPrompts.length);
-    expect(widerPrompts.length).toBeLessThanOrEqual(10);
+    expect(widerPrompts.length).toBe(Math.min(10, eligible));
+    expect(widerPrompts.length).toBeGreaterThan(defaultPrompts.length);
 
     const cwd = process.cwd();
     process.chdir(root);
     try {
-      await expect(main(["prompt", "--finding", "config/name-required", reportPath])).resolves.toBe(
-        0,
+      const findingPrompt = await captureStdout(() =>
+        main(["prompt", "--finding", "config/name-required", reportPath]),
       );
-      await expect(main(["prompt", reportPath])).resolves.toBe(0);
+      expect(findingPrompt.code).toBe(0);
+      expect(findingPrompt.text).toContain("config/name-required");
+      const reportPrompt = await captureStdout(() => main(["prompt", reportPath]));
+      expect(reportPrompt.code).toBe(0);
+      expect(reportPrompt.text.length).toBeGreaterThan(0);
     } finally {
       process.chdir(cwd);
     }

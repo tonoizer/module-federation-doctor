@@ -4,7 +4,6 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
 import type { UnpluginOptions } from "unplugin";
-import { analyze } from "../../src/engine.js";
 import { viteDoctor } from "../../src/plugin.js";
 import type { DoctorOptions, OutputFormat, RuleSetting } from "../../src/types.js";
 import { detectViteLifecycle } from "../../src/vite-lifecycle.js";
@@ -876,8 +875,30 @@ describe("vite adapter Rolldown / Vite Plus lifecycle", () => {
     await fs.mkdir(path.join(root, "dist"), { recursive: true });
     await fs.writeFile(path.join(root, "dist/remoteEntry.js"), "export {};\n");
 
-    const result = await analyze(doctorOptions(root));
-    expect(result.facts.bundler.lifecycle).toMatchObject({
+    const raw = viteDoctor.raw(doctorOptions(root), {
+      framework: "vite",
+      versions: { unplugin: "3.3.0" },
+    } as never);
+    const plugin = (Array.isArray(raw) ? raw[0]! : raw) as VitePluginHooks;
+    await runViteConfigHook(plugin, {
+      root,
+      build: { outDir: "dist", rollupOptions: { output: {} } },
+    });
+    plugin.configResolved?.({
+      root,
+      mode: "production",
+      build: { outDir: "dist", write: true, rollupOptions: { output: {} } },
+    });
+    await plugin.writeBundle!.call({}, { dir: path.join(root, "dist") }, { "remoteEntry.js": {} });
+    await expect(fs.access(path.join(root, ".mf/doctor/project.json"))).rejects.toMatchObject({
+      code: "ENOENT",
+    });
+    await plugin.closeBundle!.call({});
+
+    const project = JSON.parse(
+      await fs.readFile(path.join(root, ".mf/doctor/project.json"), "utf8"),
+    ) as { bundler: { lifecycle?: { flavor?: string; engine?: string } } };
+    expect(project.bundler.lifecycle).toMatchObject({
       flavor: "vite",
       engine: "rollup",
     });

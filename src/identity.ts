@@ -366,13 +366,11 @@ function validateDimensions<K extends IdentityKind>(
   for (const [name, value] of entries) {
     if (!allowed.has(name))
       throw new IdentityValidationError(`Unsupported or unsafe ${kind} dimension: ${name}.`);
-    if (UNSAFE_NAME.test(name))
-      throw new IdentityValidationError(`Unsafe identity dimension name: ${name}.`);
     if (typeof value !== "string" && !Array.isArray(value))
       throw new IdentityValidationError(
         `${kind} dimension ${name} must be a string or string array.`,
       );
-    if (value === undefined || value.length === 0)
+    if (value.length === 0)
       throw new IdentityValidationError(`${kind} dimension ${name} cannot be empty.`);
     const values = typeof value === "string" ? [value] : value;
     if (values.length > MAX_EVIDENCE_IDS)
@@ -857,7 +855,7 @@ function unknownDimensions<K extends IdentityKind>(
         organizationId: sourceId,
         applicationId: sourceId,
         containerName: sourceId,
-      } as unknown as IdentityDimensionsByKind[K];
+      } as unknown as IdentityDimensionsByKind[K]; // generic K hides the container dimension shape
     case "adapter-target":
       return {
         organizationId: sourceId,
@@ -892,7 +890,7 @@ function unknownDimensions<K extends IdentityKind>(
         deploymentId: sourceId,
         artifactSetDigest: digest,
         artifactKeys: [unknownIdentity("artifact", sourceId).key],
-      } as unknown as IdentityDimensionsByKind[K];
+      } as unknown as IdentityDimensionsByKind[K]; // generic K hides the deployment dimension shape
     case "runtime-realm":
       return {
         deploymentKey: key,

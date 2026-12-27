@@ -23,7 +23,48 @@ describe("normalization", () => {
           "react-dom": "^19.0.0",
         },
       }),
-    ).toMatchSnapshot();
+    ).toEqual({
+      name: "app",
+      exposes: { "./A": "./a.ts", "./Z": "./z.ts" },
+      remotes: {
+        cart: { name: "cart", entry: "cart@/remoteEntry.js", shareScope: ["cart"] },
+        shop: {
+          name: "shop",
+          entry: "shop@https://example.test/remoteEntry.js",
+          shareScope: ["default"],
+        },
+      },
+      shared: {
+        react: {
+          package: "react",
+          singleton: true,
+          eager: false,
+          requiredVersion: "^19.0.0",
+          shareScope: ["default"],
+          strictVersion: false,
+        },
+        "react-dom": {
+          package: "react-dom",
+          singleton: false,
+          eager: false,
+          requiredVersion: "^19.0.0",
+          shareScope: ["default"],
+          strictVersion: false,
+        },
+      },
+      runtimePlugins: [],
+      shareScope: ["default"],
+      manifest: { enabled: false, options: {} },
+      dts: { enabled: true, options: {} },
+      dev: { enabled: true, options: {} },
+      experiments: {
+        asyncStartup: false,
+        externalRuntime: false,
+        provideExternalRuntime: false,
+      },
+      treeShaking: { plugins: [], excludePlugins: [] },
+      vite: { bundleAllCSS: false, ignoreOrigin: false, ssrExternals: [] },
+    });
   });
 
   it("normalizes runtime plugin tuples to their plugin paths", () => {

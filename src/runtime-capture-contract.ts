@@ -579,8 +579,9 @@ function assertIdentity(
   path: string,
 ): asserts identity is RuntimeCaptureIdentity {
   assertKnownKeys(identity, IDENTITY_KEYS, path);
+  // assertKnownKeys already proved an object; the capture identity is still a plain record here.
   const safeIdentity = identity as unknown as RuntimeCaptureIdentity;
-  const identityFields = safeIdentity as unknown as Record<string, unknown>;
+  const identityFields = identity as Record<string, unknown>;
   for (const key of ["captureId", "navigationId", "realmId"])
     assertString(identityFields[key], `${path}.${key}`);
   if (!Number.isSafeInteger(safeIdentity.sequence) || safeIdentity.sequence < 0)
@@ -733,10 +734,6 @@ function assertRecordValue(source: RuntimeCaptureSource, value: unknown, path: s
     if (entryCount !== undefined && (!Number.isInteger(entryCount) || (entryCount as number) < 0))
       throw new RuntimeCaptureValidationError(`${path}.entryCount is invalid`);
   }
-}
-
-function recordId(record: RuntimeCaptureRecordBase<object, RuntimeCaptureSource>): string {
-  return record.id;
 }
 
 function allRecords(
@@ -983,9 +980,9 @@ export function validateRuntimeCaptureEnvelope(
   const sequences = new Set<string>();
   const lastSequence = new Map<string, number>();
   for (const record of records) {
-    if (ids.has(recordId(record)))
+    if (ids.has(record.id))
       throw new RuntimeCaptureValidationError(`duplicate record id: ${record.id}`);
-    ids.add(recordId(record));
+    ids.add(record.id);
     const identity = record.identity;
     if (!Number.isSafeInteger(identity.sequence) || identity.sequence < 0)
       throw new RuntimeCaptureValidationError(`invalid realm sequence: ${record.id}`);
