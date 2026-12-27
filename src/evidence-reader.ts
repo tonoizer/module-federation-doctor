@@ -30,7 +30,7 @@ import {
 } from "./evidence-budget.js";
 import type { DoctorFinding, DoctorReport, ProjectFacts } from "./types.js";
 import { buildFederationModel } from "./federation-model.js";
-import { fingerprint } from "./utils.js";
+import { escapeJsonPointerSegment, fingerprint } from "./utils.js";
 
 export type EvidenceDocumentKind = "project-facts" | "doctor-report" | "evidence-graph";
 export type EvidenceReaderFailureCode =
@@ -283,10 +283,6 @@ function pointer(error: ErrorObject | undefined): string {
   return error?.instancePath || "/";
 }
 
-function escapeJsonPointerSegment(segment: string): string {
-  return segment.replaceAll("~", "~0").replaceAll("/", "~1");
-}
-
 function jsonValue(
   value: unknown,
   path: string,
@@ -481,19 +477,9 @@ function sourceScanCompleteness(input: ProjectFacts): EvidenceCompletenessInfo {
   return completeness("complete", "Source scan completed without read failures.");
 }
 
-function fieldCompleteness(
-  input: JsonRecord,
-  field: string,
-  present: boolean,
-): EvidenceCompletenessInfo {
+function fieldCompleteness(input: JsonRecord, field: string): EvidenceCompletenessInfo {
   const capabilities = isRecord(input.capabilities) ? input.capabilities : undefined;
   const capability = projectFieldCapability(field);
-  if (!present)
-    return completeness(
-      "unknown",
-      "Field was omitted from the v1 document and was not collected.",
-      [field],
-    );
   if (capability && capabilities && capabilities[capability] === false)
     return completeness(
       "not-collected",
@@ -937,7 +923,7 @@ export function migrateProjectFacts(
   for (const field of fields) {
     const present = Object.prototype.hasOwnProperty.call(input, field);
     if (!present) continue;
-    const completenessInfo = fieldCompleteness(value, field, present);
+    const completenessInfo = fieldCompleteness(value, field);
     const fieldValue = value[field] as EvidenceValue | undefined;
     if (fieldValue === undefined) continue;
     fieldEvidence.set(field, {
@@ -984,7 +970,7 @@ export function migrateProjectFacts(
 
   const bundlerValue = value.bundler;
   if (isRecord(bundlerValue)) {
-    const bundlerCompleteness = fieldCompleteness(value, "bundler", true);
+    const bundlerCompleteness = fieldCompleteness(value, "bundler");
     for (const [field, fieldValue] of Object.entries(bundlerValue)) {
       const evidence = {
         value: structuredClone(fieldValue as EvidenceValue),

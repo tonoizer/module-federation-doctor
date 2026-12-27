@@ -68,16 +68,12 @@ const EXPORT_KIND_TAGS: Record<RuntimeCaptureExportAdapter, string[]> = {
   node: ["node", "node-file", "ssr", "ssr-export", "node-ssr"],
 };
 
-function exportRecord(value: unknown): Record<string, unknown> | undefined {
-  return isObject(value) ? value : undefined;
-}
-
 function normalizedTag(value: unknown): string | undefined {
   return typeof value === "string" ? value.toLowerCase().replace(/[_\s]+/g, "-") : undefined;
 }
 
 function hasReportShape(value: unknown): boolean {
-  const record = exportRecord(value);
+  const record = isObject(value) ? value : undefined;
   return Boolean(
     record &&
     [
@@ -95,7 +91,7 @@ function hasReportShape(value: unknown): boolean {
 
 function extractExportReports(value: unknown): unknown[] | undefined {
   if (Array.isArray(value)) return value;
-  const record = exportRecord(value);
+  const record = isObject(value) ? value : undefined;
   if (!record) return undefined;
   if (Array.isArray(record.reports)) return record.reports;
   if (Object.prototype.hasOwnProperty.call(record, "report")) return [record.report];
@@ -109,7 +105,7 @@ function extractExportReports(value: unknown): unknown[] | undefined {
 }
 
 function detectSafeRuntimeCaptureExport(value: unknown): RuntimeCaptureExportKind {
-  const record = exportRecord(value);
+  const record = isObject(value) ? value : undefined;
   if (
     record &&
     record.schemaVersion === 1 &&
@@ -336,6 +332,7 @@ export async function importRuntimeCaptureExport(
     name: safeExportString(options.collector?.name, "mfdoctor-capture-adapter"),
     version: safeExportString(options.collector?.version, "1"),
   };
+  // parseSafeValue already rejected non-evidence values before this digest.
   const rawDigest = runtimeCaptureContentDigest(safeInput as EvidenceValue);
   const captureId = safeExportString(options.captureId, `capture-${rawDigest.slice(0, 16)}`);
   const reportSource: RuntimeCaptureSource = adapter === "devtools" ? "devtools" : "observability";
@@ -429,7 +426,7 @@ export async function importRuntimeCaptureExport(
     }
   }
   if (adapter === "devtools" && devtoolsIdentity) {
-    const metadata = exportRecord(safeInput);
+    const metadata = isObject(safeInput) ? safeInput : undefined;
     const value: RuntimeCaptureDevtoolsValue = {
       ...(typeof metadata?.recordId === "string" ? { recordId: metadata.recordId } : {}),
       ...(typeof metadata?.scope === "string"
@@ -683,7 +680,7 @@ export async function writeRuntimeCaptureExportFile(
   const directory = nodePath.dirname(resolved);
   try {
     await writeFileAtomic(resolved, serialized, { mode: 0o600 });
-    await syncRuntimeCaptureDirectory(directory).catch(() => undefined);
+    await syncRuntimeCaptureDirectory(directory);
     return { path: resolved, bytes };
   } catch (error) {
     if (error instanceof RuntimeCaptureExportError && error.fileLabel === resolved) throw error;

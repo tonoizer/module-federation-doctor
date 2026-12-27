@@ -243,7 +243,7 @@ function localizeFrontmatter(line) {
   return `${match[1]}: ${frontmatterTranslations.get(match[2]) ?? match[2]}`;
 }
 
-function renderGerman(relativePath, source) {
+function renderGerman(source) {
   const lines = source.split("\n");
   let inFrontmatter = false;
   let frontmatterEndIndex = -1;
@@ -268,8 +268,7 @@ function renderGerman(relativePath, source) {
     "> Dies ist die deutsche mfdoctor-Dokumentation. Technische Bezeichner, CLI-Flags, Regel-IDs und Codebeispiele bleiben unverändert, damit die Inhalte zwischen den Sprachen vollständig kompatibel bleiben. Verwenden Sie den Sprachumschalter für die kanonische englische Fassung.",
     "",
   ];
-  const bodyStart = insertion >= 0 ? insertion : 0;
-  localized.splice(bodyStart, 0, ...marker);
+  localized.splice(insertion, 0, ...marker);
   return `${localized
     .join("\n")
     .replace(/\n{4,}/g, "\n\n\n")
@@ -297,7 +296,7 @@ for (const snapshot of snapshots) {
   totalPages += files.length;
   for (const relativePath of files) {
     const source = await fs.readFile(path.join(englishRoot, relativePath), "utf8");
-    const expected = renderGerman(relativePath, source);
+    const expected = renderGerman(source);
     const output = path.join(germanRoot, relativePath);
     const current = await fs.readFile(output, "utf8").catch(() => "");
     if (check) {

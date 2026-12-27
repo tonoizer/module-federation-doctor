@@ -152,8 +152,6 @@ const MAX_EVIDENCE_IDS = 32;
 const MAX_DIMENSIONS = 32;
 const MAX_DIMENSION_VALUES = 32;
 
-type NormalizedScope = FindingLineageScope;
-
 function assertObject(value: unknown, label: string): asserts value is Record<string, unknown> {
   if (!value || typeof value !== "object" || Array.isArray(value))
     throw new FindingLineageValidationError(`${label} must be an object.`);
@@ -234,7 +232,7 @@ function normalizeDimensions(
   );
 }
 
-function normalizeScope(input: FindingLineageScope | undefined): NormalizedScope | undefined {
+function normalizeScope(input: FindingLineageScope | undefined): FindingLineageScope | undefined {
   if (input === undefined) return undefined;
   assertObject(input, "scope");
   const allowed = new Set([
@@ -252,7 +250,7 @@ function normalizeScope(input: FindingLineageScope | undefined): NormalizedScope
   for (const key of Object.keys(input))
     if (!allowed.has(key))
       throw new FindingLineageValidationError(`Unsupported scope field: ${key}.`);
-  const scope: NormalizedScope = {};
+  const scope: FindingLineageScope = {};
   if (input.target !== undefined) scope.target = enumValue(input.target, TARGETS, "scope.target");
   if (input.realm !== undefined) scope.realm = enumValue(input.realm, REALMS, "scope.realm");
   if (input.environmentKey !== undefined)

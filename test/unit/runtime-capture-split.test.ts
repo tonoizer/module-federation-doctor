@@ -40,8 +40,8 @@ describe("runtime capture file-import vs unused transports", () => {
     expect(lineCount("src/runtime-capture-contract.ts")).toBeLessThan(
       lineCount("src/runtime-capture-transports.ts"),
     );
-    expect(typeof validateRuntimeCaptureEnvelope).toBe("function");
-    expect(HARD_RUNTIME_CAPTURE_LIMITS.maxBytes).toBeGreaterThan(0);
+    expect(() => validateRuntimeCaptureEnvelope({})).toThrow();
+    expect(HARD_RUNTIME_CAPTURE_LIMITS.maxBytes).toBe(25 * 1024 * 1024);
   });
 
   it("isolates unused transports with tests and does not inject an in-browser doctor", async () => {
@@ -72,10 +72,12 @@ describe("runtime capture file-import vs unused transports", () => {
 
   it("keeps the public capture entry as a re-export barrel", () => {
     expect(lineCount("src/capture.ts")).toBeLessThan(120);
-    expect(typeof captureEntry.validateRuntimeCaptureEnvelope).toBe("function");
+    expect(captureEntry.validateRuntimeCaptureEnvelope).toBe(validateRuntimeCaptureEnvelope);
+    expect(captureEntry.captureRuntimeBrowserExport).toBe(captureRuntimeBrowserExport);
+    expect(captureEntry.importRuntimeCaptureFallback).toBe(importRuntimeCaptureFallback);
+    expect(captureEntry.importRuntimeCaptureNetworkFallback).toBe(
+      importRuntimeCaptureNetworkFallback,
+    );
     expect(typeof captureEntry.loadRuntimeCaptureExportFile).toBe("function");
-    expect(typeof captureEntry.captureRuntimeBrowserExport).toBe("function");
-    expect(typeof captureEntry.importRuntimeCaptureFallback).toBe("function");
-    expect(typeof captureEntry.importRuntimeCaptureNetworkFallback).toBe("function");
   });
 });

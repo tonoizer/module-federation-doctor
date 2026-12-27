@@ -13,7 +13,8 @@ describe("evidence rollout controller", () => {
   it("keeps every scope on legacy by default", () => {
     const controller = createEvidenceRolloutController();
 
-    expect(Object.values(controller.modes()).every((mode) => mode === "legacy")).toBe(true);
+    expect(Object.keys(controller.modes()).sort()).toEqual([...ROLLOUT_SCOPES].sort());
+    expect(Object.values(controller.modes())).toEqual(ROLLOUT_SCOPES.map(() => "legacy"));
     expect(controller.emergencyLegacy).toBe(false);
   });
 
@@ -86,7 +87,8 @@ describe("evidence rollout controller", () => {
     });
 
     expect(controller.emergencyLegacy).toBe(true);
-    expect(Object.values(controller.modes()).every((mode) => mode === "legacy")).toBe(true);
+    expect(Object.keys(controller.modes()).sort()).toEqual([...ROLLOUT_SCOPES].sort());
+    expect(Object.values(controller.modes())).toEqual(ROLLOUT_SCOPES.map(() => "legacy"));
   });
 
   it("freezes public collections and keeps mutation attempts out of validation", () => {

@@ -2,6 +2,8 @@ import { createHash } from "node:crypto";
 import { isDate, isProxy, isRegExp } from "node:util/types";
 import type { EvidenceLimits, EvidenceValue } from "./evidence.js";
 import { redactEvidenceValue } from "./evidence.js";
+import { KNOWN_EXPOSE_CONFIG_KEYS } from "./normalize.js";
+import { escapeJsonPointerSegment } from "./utils.js";
 
 export type CanonicalConfigState = "known" | "absent" | "unknown" | "invalid";
 export type CanonicalEffectiveState =
@@ -113,8 +115,6 @@ const DEFAULT_LIMITS: Required<CanonicalConfigLimits> = {
   maxStringBytes: 262_144,
 };
 const COLLECTIONS = new Set(["exposes", "remotes", "shared"]);
-/** Confirmed SDK `ExposesConfig` keys (module-federation/core@641a0b6). */
-const KNOWN_EXPOSE_CONFIG_KEYS = new Set(["import", "name"]);
 /**
  * Confirmed SDK `SharedConfig` keys (module-federation/core@641a0b6) plus
  * mfdoctor `packagePath`. `layer` / `issuerLayer` are webpack-family.
@@ -186,10 +186,6 @@ const SENSITIVE_KEY =
 function safeKey(key: string): string {
   if (!SENSITIVE_KEY.test(key)) return key;
   return `[REDACTED_KEY:${createHash("sha256").update(key).digest("hex")}]`;
-}
-
-function pointerSegment(value: string): string {
-  return value.replaceAll("~", "~0").replaceAll("/", "~1");
 }
 
 function diagnosticPath(path: string): string {
@@ -467,7 +463,7 @@ function toJsonValue(
       for (let index = keys.length - 1; index >= 0; index -= 1) {
         const key = keys[index] ?? "";
         const property = descriptor(value, key);
-        const childPath = `${task.path}/${key.replaceAll("~", "~0").replaceAll("/", "~1")}`;
+        const childPath = `${task.path}/${escapeJsonPointerSegment(key)}`;
         if (!property || !("value" in property)) {
           output[key] = opaque(
             undefined,
@@ -700,9 +696,9 @@ function snapshot(
     if (COLLECTIONS.has(key)) continue;
     const property = descriptor(input, key);
     const safeFieldKey = safeKey(key);
-    const fieldPath = `/${pointerSegment(key)}`;
+    const fieldPath = `/${escapeJsonPointerSegment(key)}`;
     fields.push({
-      id: `/${pointerSegment(safeFieldKey)}`,
+      id: `/${escapeJsonPointerSegment(safeFieldKey)}`,
       key: safeFieldKey,
       value: SENSITIVE_KEY.test(key)
         ? {
@@ -786,7 +782,7 @@ export function readCanonicalModuleFederationConfig(
     if (KNOWN_FIELDS.has(key)) continue;
     const field = declared.fields.find((entry) => entry.key === safeKey(key));
     extensions.push({
-      path: `/${pointerSegment(safeKey(key))}`,
+      path: `/${escapeJsonPointerSegment(safeKey(key))}`,
       value: field?.value.value ?? null,
       reason: "extension",
     });
@@ -824,7 +820,7 @@ function collectionUnknownFields(
       if (knownKeys.has(key)) continue;
       const fieldValue = value[key];
       fields.push({
-        path: `${entry.id}/${pointerSegment(safeKey(key))}`,
+        path: `${entry.id}/${escapeJsonPointerSegment(safeKey(key))}`,
         value: fieldValue === undefined ? null : fieldValue,
         reason: "extension",
       });

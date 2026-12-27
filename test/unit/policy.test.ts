@@ -146,10 +146,10 @@ describe("resolvePolicy / resolveOptions precedence", () => {
       },
     });
     expect(fromConfig.appliedPolicies).toEqual(["recommended", "org"]);
-    expect(fromConfig.rules["artifact/types-missing"]).toBe("error"); // pack over preset
-    expect(fromConfig.rules["shared/unused"]).toBe("off"); // local over pack
-    expect(fromConfig.rules["config/remote-http-insecure"]).toBe("warning"); // local over pack
-    expect(fromConfig.rules["config/name-required"]).toBe("error"); // preset default
+    expect(fromConfig.rules["artifact/types-missing"]).toBe("error");
+    expect(fromConfig.rules["shared/unused"]).toBe("off");
+    expect(fromConfig.rules["config/remote-http-insecure"]).toBe("warning");
+    expect(fromConfig.rules["config/name-required"]).toBe("error");
 
     // CLI/flags merge onto DoctorOptions before resolve (same pattern as cli.ts).
     const configLayer = {

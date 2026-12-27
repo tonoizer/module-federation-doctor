@@ -16,11 +16,17 @@ export function compareCodePoint(left: string, right: string): number {
   return left < right ? -1 : left > right ? 1 : 0;
 }
 
+/** Escape one JSON Pointer segment (`~` → `~0`, `/` → `~1`). */
+export function escapeJsonPointerSegment(segment: string): string {
+  return segment.replaceAll("~", "~0").replaceAll("/", "~1");
+}
+
 export function callPublicConfig<T>(fn: (() => T) | undefined): T | undefined {
   if (typeof fn !== "function") return undefined;
   try {
     return fn();
   } catch {
+    // Bundler config getters are user code. A throw means the value was not observed.
     return undefined;
   }
 }

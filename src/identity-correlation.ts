@@ -211,6 +211,7 @@ function assertIdentity(identity: SemanticIdentity, label: string): void {
 }
 
 function valueOf(identity: SemanticIdentity, name: string): string | string[] | undefined {
+  // Kind-specific dimension fields are not on SemanticIdentity; the catalog names are validated earlier.
   const value = (identity as unknown as Record<string, unknown>)[name];
   if (typeof value === "string") return value;
   if (Array.isArray(value) && value.every((item) => typeof item === "string"))

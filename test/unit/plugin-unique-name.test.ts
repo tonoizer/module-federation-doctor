@@ -2,7 +2,7 @@ import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import type { UnpluginOptions } from "unplugin";
+import { asSinglePlugin } from "../helpers/plugin.js";
 import { rspackDoctor, webpackDoctor } from "../../src/plugin.js";
 import type { RuleSetting } from "../../src/types.js";
 
@@ -35,11 +35,6 @@ async function makeRoot(name: string): Promise<string> {
     }),
   );
   return root;
-}
-
-function asSinglePlugin(value: UnpluginOptions | UnpluginOptions[]): UnpluginOptions {
-  expect(Array.isArray(value)).toBe(false);
-  return value as UnpluginOptions;
 }
 
 async function emitWebpack(

@@ -917,8 +917,6 @@ importers:
 
   fixtures/policy-packs/acme-mfdoctor-policy: {}
 
-  fixtures/policy-packs/bridge: {}
-
   fixtures/shared-subpath-version/enhanced-rspack:
     dependencies:
       '@module-federation/enhanced':

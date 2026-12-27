@@ -239,7 +239,6 @@ export function writeCliError(
 }
 
 function classifyThrownError(error: unknown): CliError {
-  if (error instanceof CliError) return error;
   if (error instanceof EvidenceReaderError) return classifyEvidenceError(error);
   if (error instanceof ProbeError) return classifyProbeError(error);
   if (error instanceof RuntimeTraceError) return classifyRuntimeTraceError(error);

@@ -355,7 +355,6 @@
             "type": "object",
             "required": ["outputRoot", "emittedAssets", "artifacts", "effectiveMode", "target"],
             "additionalProperties": false,
-            "patternProperties": {},
             "properties": {
               "outputRoot": {
                 "$ref": "#/$defs/buildCapability"

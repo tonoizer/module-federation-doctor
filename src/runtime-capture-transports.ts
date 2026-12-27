@@ -1853,7 +1853,7 @@ function browserTarget(target: RuntimeCaptureBrowserTarget): RuntimeCaptureBrows
   if (!isObject(target)) throw new RuntimeCaptureExportError("browser target must be an object");
   assertKnownKeys(target, new Set(["id", "url"]), "/browser/target");
   ownDataEntries(target, "/browser/target");
-  const id = browserIdentityValue(target?.id, "browser target id");
+  const id = browserIdentityValue(target.id, "browser target id");
   if (target.url === undefined) return { id };
   if (typeof target.url !== "string" || target.url.length === 0)
     throw new RuntimeCaptureExportError("browser target url must be a non-empty string");

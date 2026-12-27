@@ -208,33 +208,28 @@ describe("strict completeness and failure artifacts", () => {
     facts.artifacts.emittedAssets = ["remoteEntry.js"];
     await fs.writeFile(projectPath, JSON.stringify(facts));
 
-    const previous = process.cwd();
-    try {
-      expect(path.resolve(root)).not.toBe(previous);
-      const success = await analyzeFederation([projectPath], {
-        root,
-        outputDirectory: ".mf/doctor",
-        formats: ["json"],
-        requireComplete: true,
-      });
-      expect(success.exitCode).toBe(0);
-      const reportPath = path.join(root, ".mf/doctor/report.json");
-      await expect(fs.access(reportPath)).resolves.toBeUndefined();
+    expect(path.resolve(root)).not.toBe(process.cwd());
+    const success = await analyzeFederation([projectPath], {
+      root,
+      outputDirectory: ".mf/doctor",
+      formats: ["json"],
+      requireComplete: true,
+    });
+    expect(success.exitCode).toBe(0);
+    const reportPath = path.join(root, ".mf/doctor/report.json");
+    await expect(fs.access(reportPath)).resolves.toBeUndefined();
 
-      const failure = await analyzeFederation([projectPath], {
-        root,
-        outputDirectory: ".mf/doctor",
-        formats: ["json"],
-        baseline: path.join(root, "missing-baseline.json"),
-        requireComplete: true,
-      });
-      expect(failure.exitCode).toBe(1);
-      expect(JSON.parse(await fs.readFile(reportPath, "utf8"))).toMatchObject({
-        findings: [expect.objectContaining({ ruleId: "doctor/analysis-failed" })],
-      });
-    } finally {
-      process.chdir(previous);
-    }
+    const failure = await analyzeFederation([projectPath], {
+      root,
+      outputDirectory: ".mf/doctor",
+      formats: ["json"],
+      baseline: path.join(root, "missing-baseline.json"),
+      requireComplete: true,
+    });
+    expect(failure.exitCode).toBe(1);
+    expect(JSON.parse(await fs.readFile(reportPath, "utf8"))).toMatchObject({
+      findings: [expect.objectContaining({ ruleId: "doctor/analysis-failed" })],
+    });
   });
 
   it("prints the structured failure report instead of a duplicate engine stderr dump", async () => {

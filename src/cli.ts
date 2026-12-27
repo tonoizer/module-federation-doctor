@@ -49,7 +49,6 @@ import {
 } from "./cli-errors.js";
 import type {
   BaselineOptions,
-  DoctorFinding,
   DoctorOptions,
   DoctorReport,
   ModuleFederationConfigLike,
@@ -478,10 +477,6 @@ async function configAt(root: string): Promise<DoctorOptions> {
   return federation.config ? { ...config, moduleFederation: federation.config } : config;
 }
 
-function baselineFromConfig(config: DoctorOptions): string | BaselineOptions | undefined {
-  return config.baseline;
-}
-
 /**
  * Merge CLI prompt flags with config / CI defaults.
  * `--prompt` forces on; `--no-prompt` forces off; otherwise config + CI detection.
@@ -536,10 +531,6 @@ async function loadReport(reportPath: string): Promise<DoctorReport> {
   }
 }
 
-async function loadReportFindings(reportPath: string): Promise<DoctorFinding[]> {
-  return (await loadReport(reportPath)).findings;
-}
-
 async function runPrompt(parsed: Parsed): Promise<number> {
   const cwd = process.cwd();
   const reportPath = path.resolve(cwd, parsed.reportPath ?? DEFAULT_REPORT);
@@ -577,7 +568,7 @@ async function runBaseline(parsed: Parsed): Promise<number> {
   const reportPath = path.resolve(cwd, parsed.reportPath ?? DEFAULT_REPORT);
   const outPath = path.resolve(cwd, parsed.outPath ?? DEFAULT_BASELINE_OUT);
   try {
-    const findings = await loadReportFindings(reportPath);
+    const findings = (await loadReport(reportPath)).findings;
     if (action === "generate") {
       const baseline = generateBaseline(findings);
       await writeBaselineFile(outPath, baseline);
@@ -792,7 +783,7 @@ export async function main(argv = process.argv.slice(2)): Promise<number> {
   if (parsed.command === "federation" || parsed.command === "workspace") {
     try {
       const config = await configAt(process.cwd());
-      const baseline = parsed.baseline ?? baselineFromConfig(config);
+      const baseline = parsed.baseline ?? config.baseline;
       if (parsed.workspace) {
         if (parsed.patterns.length > 0) {
           return writeCliError(

@@ -8,12 +8,8 @@ import type {
   FederationInstanceFacts,
   ProjectFacts,
 } from "./types.js";
+import { cleanSharedRange } from "./normalize.js";
 import { compareCodePoint } from "./utils.js";
-
-/** Match project-level `shared/version-unsatisfied`: strip pnpm `workspace:` prefixes. */
-function cleanSharedRange(range: string): string {
-  return range === "*" || range === "workspace:*" ? "*" : range.replace(/^workspace:/, "");
-}
 
 export interface FederationOracleFinding {
   ruleId: string;

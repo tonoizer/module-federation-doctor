@@ -258,8 +258,28 @@ describe("runtime trace import", () => {
       [baseProject({ name: "host" }), baseProject({ name: "remote" })],
     );
 
-    expect(trace).toMatchObject({ traceId: "ambiguous", hostName: "host" });
-    expect(findings.some((finding) => finding.project === "runtime")).toBe(true);
+    expect(trace).toMatchObject({
+      traceId: "ambiguous",
+      hostName: "host",
+      remote: { name: "remote" },
+    });
+    expect(
+      (trace as { capture?: { navigationId?: string; realmId?: string; captureId?: string } })
+        .capture,
+    ).toMatchObject({
+      captureId: "capture-test",
+      navigationId: "nav-2",
+      realmId: "frame-1",
+    });
+    const runtimeFinding = findings.find((finding) => finding.project === "runtime");
+    expect(runtimeFinding).toMatchObject({
+      ruleId: "runtime/error-correlated",
+      evidence: {
+        remote: "remote",
+        projects: ["remote"],
+        traceId: "ambiguous",
+      },
+    });
   });
 
   it("correlates runtime failures against the affected nested federation instance", () => {
@@ -543,12 +563,9 @@ describe("runtime trace import", () => {
     expect(
       findings.find(
         (item) =>
-          item.ruleId === "runtime/remote-load-failed" &&
-          item.evidence.phaseKind === "moduleFactory",
-      )?.evidence,
-    ).toMatchObject({
-      phaseKind: "moduleFactory",
-    });
+          item.ruleId === "runtime/remote-load-failed" && item.evidence.phaseKind === "preload",
+      )?.message,
+    ).toMatch(/preload/);
   });
 
   it("keeps legacy init and factory phase names while correlating them", () => {
@@ -644,15 +661,38 @@ describe("runtime trace import", () => {
       summary: {
         outcome: "recovered",
         recovered: true,
-        phases: { shared: { status: "error" }, preload: { status: "success" } },
+        phases: {
+          shared: { status: "error" },
+          remoteEntry: { status: "error" },
+          preload: { status: "success" },
+        },
         error: { errorCode: "RUNTIME-007" },
       },
     });
-    const findings = correlateRuntime(trace, [
-      baseProject({ name: "host" }),
-      baseProject({ name: "checkout" }),
-    ]);
+    const projects = [baseProject({ name: "host" }), baseProject({ name: "checkout" })];
+    const failed = parseRuntimeTraces({
+      traceId: "failed-shared",
+      hostName: "host",
+      remote: { name: "checkout" },
+      shared: { package: "react", reason: "custom-share-info-unmatched" },
+      summary: {
+        outcome: "failed",
+        phases: {
+          shared: { status: "error" },
+          remoteEntry: { status: "error" },
+          preload: { status: "success" },
+        },
+        error: { errorCode: "RUNTIME-007" },
+      },
+    });
+    expect(
+      correlateRuntime(failed, projects).some(
+        (finding) => finding.ruleId === "runtime/remote-load-failed",
+      ),
+    ).toBe(true);
+    const findings = correlateRuntime(trace, projects);
     expect(findings.some((finding) => finding.ruleId === "runtime/shared-mismatch")).toBe(false);
+    expect(findings.some((finding) => finding.ruleId === "runtime/remote-load-failed")).toBe(false);
     expect(findings.every((finding) => finding.severity !== "error")).toBe(true);
   });
 
@@ -1178,7 +1218,7 @@ describe("runtime trace import", () => {
       parseRuntimeTraces({
         remote: { name: "checkout" },
         traceId: "exact",
-        diagnosis: { ownerHint: "remote" },
+        diagnosis: { title: "failed ?token=secret-token", ownerHint: "remote" },
         summary: { outcome: "failed", phases: { remoteEntry: { status: "error" } } },
       }),
       [host, checkout],

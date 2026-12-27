@@ -9,10 +9,6 @@ inputs:
     description: Cache the Vite+ toolchain and project dependencies.
     required: false
     default: "true"
-  registry-url:
-    description: Optional npm registry URL for publishing jobs.
-    required: false
-    default: ""
 
 runs:
   using: composite
@@ -22,7 +18,6 @@ runs:
         node-version: ${{ inputs.node-version }}
         cache: ${{ inputs.cache }}
         run-install: false
-        registry-url: ${{ inputs.registry-url }}
     # Keep the pinned pnpm shim available for Cloudflare and low-level package
     # operations that intentionally remain outside Vite+'s task interface.
     - name: Enable the pinned package manager compatibility shim

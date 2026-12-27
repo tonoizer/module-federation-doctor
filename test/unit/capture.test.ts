@@ -89,9 +89,16 @@ const envelope = (): RuntimeCaptureEnvelope => ({
 
 describe("runtime capture contract", () => {
   it("keeps safe defaults below hard ceilings", () => {
-    expect(DEFAULT_RUNTIME_CAPTURE_LIMITS.maxBytes).toBeLessThanOrEqual(
+    expect(DEFAULT_RUNTIME_CAPTURE_LIMITS.maxBytes).toBeLessThan(
       HARD_RUNTIME_CAPTURE_LIMITS.maxBytes,
     );
+    for (const key of Object.keys(HARD_RUNTIME_CAPTURE_LIMITS) as Array<
+      keyof typeof HARD_RUNTIME_CAPTURE_LIMITS
+    >) {
+      expect(DEFAULT_RUNTIME_CAPTURE_LIMITS[key]).toBeLessThanOrEqual(
+        HARD_RUNTIME_CAPTURE_LIMITS[key],
+      );
+    }
   });
 
   it("validates populated TypeScript and JSON schema parity", async () => {
@@ -1068,6 +1075,16 @@ describe("runtime capture contract", () => {
     await expect(
       captureRuntimeBrowserExport(connector, {
         mode: "attach",
+        target: { id: "tab-1", url: "https://example.test/app" },
+        // The public type requires true; the runtime guard still rejects any other value.
+        userApproved: false as unknown as true,
+      }),
+    ).rejects.toThrow("explicit user approval");
+    expect(attached).toBe(0);
+
+    await expect(
+      captureRuntimeBrowserExport(connector, {
+        mode: "attach",
         target: { id: "tab-1", url: "file:///not-a-web-target" },
         userApproved: true,
       }),
@@ -1088,9 +1105,18 @@ describe("runtime capture contract", () => {
     });
     expect(attached).toBe(1);
     expect(launched).toBe(0);
-    expect(readRequests).toBe(1);
-    expect(closed).toBe(1);
+
+    const launchedCapture = await captureRuntimeBrowserExport(connector, {
+      mode: "launch",
+      target: { id: "tab-1", url: "https://example.test/app" },
+      userApproved: true,
+    });
+    expect(launchedCapture.transport).toBe("browser-debug");
+    expect(launched).toBe(1);
+    expect(closed).toBe(2);
+    expect(readRequests).toBe(2);
     expect(() => validateRuntimeCaptureEnvelope(capture)).not.toThrow();
+    expect(() => validateRuntimeCaptureEnvelope(launchedCapture)).not.toThrow();
   });
 
   it("uses DevTools only when the approved browser connection exposes no Observability export", async () => {

@@ -9,7 +9,6 @@ const root = process.cwd();
 const packageJson = JSON.parse(await fs.readFile(path.join(root, "package.json"), "utf8"));
 const temporary = await fs.mkdtemp(path.join(os.tmpdir(), "mfdoctor-pack-"));
 const packageManager = process.platform === "win32" ? "pnpm.cmd" : "pnpm";
-const packageManagerArgs = [];
 const npxCommand = process.platform === "win32" ? "npx.cmd" : "npx";
 const npmCommand = process.platform === "win32" ? "npm.cmd" : "npm";
 // Packing also exercises temporary directories and installed tarball consumers,
@@ -121,7 +120,7 @@ try {
   await assertPortableReadme(files);
   assertAgentPlaybook(files);
   await assertAgentPlaybookContent();
-  run(packageManager, [...packageManagerArgs, "pack", "--pack-destination", temporary], root);
+  run(packageManager, ["pack", "--pack-destination", temporary], root);
   const archive = (await fs.readdir(temporary)).find((file) => file.endsWith(".tgz"));
   assert(archive, "pnpm pack did not create a tarball");
   const tarball = path.join(temporary, archive);
@@ -378,7 +377,7 @@ assert.equal(rspackChain.length, 1);
 assert.equal(rspackChain[0][0], "module-federation-doctor");
 `,
   );
-  const consumerPnpmArgs = [...packageManagerArgs, "--dir", consumer];
+  const consumerPnpmArgs = ["--dir", consumer];
   // Keep pnpm's project lookup anchored at the mfdoctor workspace. A temp
   // consumer can otherwise inherit an unrelated parent packageManager field
   // (for example yarn in a user's home package.json).

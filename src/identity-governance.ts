@@ -143,6 +143,7 @@ function validateIdentity(identity: SemanticIdentity): void {
 }
 
 function valueOf(identity: SemanticIdentity, name: string): string | undefined {
+  // Kind-specific dimension fields are not on SemanticIdentity.
   const value = (identity as unknown as Record<string, unknown>)[name];
   return typeof value === "string" ? value : undefined;
 }
@@ -334,9 +335,7 @@ export function resolveIdentityGovernance(
     throw new IdentityValidationError(
       `governance rules exceed the requested maxRules (${maxRules}).`,
     );
-  const normalizedRules = rules
-    .slice(0, maxRules)
-    .map((rule) => defineIdentityGovernanceRule(rule));
+  const normalizedRules = rules.map((rule) => defineIdentityGovernanceRule(rule));
   const subjectScopeConflicts = scopeConflicts(identityScope(identity), scope);
   const subjectScopeMissing = scopeMissing(identityScope(identity), scope);
   const candidates = normalizedRules

@@ -106,19 +106,23 @@ describe("adapter cases", () => {
       const clean = await project(bundler, "clean");
       const warning = await project(bundler, "warning");
       const error = await project(bundler, "error");
+      expect(clean.exitCode).toBe(adapterCases.cases.clean.expectedExitCode);
       expect(clean.report.findings).toEqual([]);
       expect(warning.exitCode).toBe(adapterCases.cases.warning.expectedExitCode);
+      expect(warning.report.findings.map((item) => item.ruleId)).toContain(
+        "shared/eager-without-singleton",
+      );
       expect(
-        warning.report.findings.some(
-          (item) => item.severity === adapterCases.cases.warning.expectedSeverity,
-        ),
-      ).toBe(true);
+        warning.report.findings.find((item) => item.ruleId === "shared/eager-without-singleton")
+          ?.severity,
+      ).toBe(adapterCases.cases.warning.expectedSeverity);
       expect(error.exitCode).toBe(adapterCases.cases.error.expectedExitCode);
+      expect(error.report.findings.map((item) => item.ruleId)).toEqual(
+        expect.arrayContaining(["config/expose-key-invalid", "config/expose-path-missing"]),
+      );
       expect(
-        error.report.findings.some(
-          (item) => item.severity === adapterCases.cases.error.expectedSeverity,
-        ),
-      ).toBe(true);
+        error.report.findings.find((item) => item.ruleId === "config/expose-key-invalid")?.severity,
+      ).toBe(adapterCases.cases.error.expectedSeverity);
     });
   }
 
@@ -145,15 +149,20 @@ describe("adapter cases", () => {
       expect(stdout).not.toMatch(terminalFindingLine);
     }
 
+    const workspaceReport = path.join(repository, ".mf/doctor/report.json");
+    await fs.rm(workspaceReport, { force: true });
     const { stdout: workspaceStdout } = await execFileAsync(
       "node",
       ["dist/cli.js", "workspace", "examples/mixed-federation", "--format", "terminal,json"],
       { cwd: repository, env: baseEnvironment },
     );
     expect(workspaceStdout).not.toMatch(terminalFindingLine);
-    await expect(
-      fs.access(path.join(repository, ".mf/doctor/report.json")),
-    ).resolves.toBeUndefined();
+    const written = JSON.parse(await fs.readFile(workspaceReport, "utf8")) as {
+      findings: unknown[];
+      summary?: { projects?: number };
+    };
+    expect(written.findings).toEqual([]);
+    expect(written.summary?.projects).toBeGreaterThan(0);
   }, 120_000);
 
   it("keeps two Webpack federation plugin instances separate in a production build", async () => {

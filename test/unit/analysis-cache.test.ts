@@ -39,6 +39,12 @@ describe("analysis content cache", () => {
     expect(analysisCacheKey("source", "src/a.ts", digest, "vite-a")).not.toBe(
       analysisCacheKey("artifact", "src/a.ts", digest, "vite-a"),
     );
+    expect(analysisCacheKey("source", "src/a.ts", digest, "vite-a")).not.toBe(
+      analysisCacheKey("source", "src/b.ts", digest, "vite-a"),
+    );
+    expect(analysisCacheKey("source", "src/a.ts", digest, "vite-a")).not.toBe(
+      analysisCacheKey("source", "src/a.ts", contentDigest("other"), "vite-a"),
+    );
   });
 
   it("is bounded LRU and reports hits/misses without mutating v1 facts", () => {

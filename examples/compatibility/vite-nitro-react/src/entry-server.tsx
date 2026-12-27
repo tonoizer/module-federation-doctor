@@ -13,10 +13,10 @@ export default {
         <html lang="en">
           <head>
             <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-            {assets.css.map((attr: any) => (
+            {assets.css.map((attr: Record<string, string>) => (
               <link key={attr.href} rel="stylesheet" {...attr} />
             ))}
-            {assets.js.map((attr: any) => (
+            {assets.js.map((attr: Record<string, string>) => (
               <link key={attr.href} type="modulepreload" {...attr} />
             ))}
             <script type="module" src={assets.entry} />

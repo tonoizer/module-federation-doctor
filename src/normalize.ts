@@ -13,7 +13,7 @@ import type {
  * and webpack `ExposesConfig`. Docs list `import` and optional chunk `name`.
  * There is no documented don't-expose / filter field at that commit.
  */
-const KNOWN_EXPOSE_CONFIG_KEYS = new Set(["import", "name"]);
+export const KNOWN_EXPOSE_CONFIG_KEYS = new Set(["import", "name"]);
 
 /** Public expose keys after normalize (confirmed `import` targets only). */
 export function publicExposeKeys(
@@ -25,6 +25,11 @@ export function publicExposeKeys(
 export function packageName(specifier: string): string {
   if (specifier.startsWith("@")) return specifier.split("/").slice(0, 2).join("/");
   return specifier.split("/")[0] ?? specifier;
+}
+
+/** Strip pnpm `workspace:` prefixes; treat `*` and `workspace:*` as `*`. */
+export function cleanSharedRange(range: string): string {
+  return range === "*" || range === "workspace:*" ? "*" : range.replace(/^workspace:/, "");
 }
 
 function strings(value: string | string[] | undefined, fallback = "default"): string[] {

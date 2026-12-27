@@ -194,12 +194,6 @@ export function sharedReactRouterKeys(
   );
 }
 
-export function hasSharedReactRouter(
-  shared: Record<string, NormalizedShared> | undefined,
-): boolean {
-  return sharedReactRouterKeys(shared).length > 0;
-}
-
 /**
  * True when facts indicate a node/SSR-only build where browser-only Bridge entries must not load.
  * Dual web+node workspaces stay quiet unless `ssrMode` forces apply (`node` / `dual`).

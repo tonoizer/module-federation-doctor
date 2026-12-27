@@ -20,15 +20,20 @@ describe("v1 parity comparator", () => {
         token: "one",
         path: "/private/one/report.json",
         url: "https://u:p@example.test/x?token=one",
+        name: "host-a",
       },
       {
         token: "two",
         path: "/private/two/report.json",
         url: "https://u:p@example.test/x?token=two",
+        name: "host-a",
       },
     );
     expect(first.equal).toBe(true);
     expect(first.legacyDigest).toBe(first.projectedDigest);
+    expect(
+      compareV1Outputs({ token: "one", name: "host-a" }, { token: "two", name: "host-b" }).equal,
+    ).toBe(false);
   });
 
   it("bounds diff output", () => {

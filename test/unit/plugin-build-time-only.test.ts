@@ -3,6 +3,7 @@ import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { UnpluginContextMeta, UnpluginOptions } from "unplugin";
+import { asSinglePlugin } from "../helpers/plugin.js";
 import { rsbuildDoctor, rspackDoctor, viteDoctor, webpackDoctor } from "../../src/plugin.js";
 import type { DoctorOptions, BundlerName } from "../../src/types.js";
 
@@ -24,11 +25,6 @@ const CLIENT_INJECTION_HOOKS = [
 
 /** Public fact-gathering hooks allowed before post-emit analysis. */
 const VITE_FACT_GATHERING_HOOKS = ["config", "configResolved", "buildStart"] as const;
-
-function asSinglePlugin(value: UnpluginOptions | UnpluginOptions[]): UnpluginOptions {
-  expect(Array.isArray(value)).toBe(false);
-  return value as UnpluginOptions;
-}
 
 function rawPlugin(
   factory: typeof viteDoctor.raw,
@@ -684,7 +680,6 @@ describe("adapter quiet success and failure terminal path", () => {
             }
             return { writes, threw };
           }
-          // rspack / webpack
           let tap:
             | ((compilation: { assets: Record<string, unknown>; errors: Error[] }) => Promise<void>)
             | undefined;

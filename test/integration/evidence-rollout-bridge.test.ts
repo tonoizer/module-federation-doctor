@@ -225,6 +225,7 @@ function federationProjectFacts(
       name,
       exposes: {},
       remotes: {},
+      // Test shared maps are partial NormalizedShared records assembled for the oracle.
       shared: shared as unknown as NonNullable<ProjectFacts["moduleFederation"]>["shared"],
     },
     dependencies: {
@@ -353,6 +354,10 @@ describe("evidence-aware rule rollout bridge", () => {
     expect(compareV1Outputs(legacy.report, shadow.report).equal).toBe(true);
     const parity = compareV1Outputs(legacy.report, compat.report);
     expect(parity.equal).toBe(true);
+    expect(shadow.report.summary).toEqual(legacy.report.summary);
+    expect(compat.report.findings.map((finding) => finding.ruleId)).toEqual(
+      legacy.report.findings.map((finding) => finding.ruleId),
+    );
     expect(shadow.evidence).toMatchObject({ rollout: { scope: "rules", mode: "shadow" } });
     expect(shadow.evidence?.evaluations).toEqual(
       expect.arrayContaining([
@@ -400,10 +405,9 @@ describe("evidence-aware rule rollout bridge", () => {
     );
     expect(evaluatedIds).toEqual(migratedRuleIds);
     expect(
-      new Set(
-        [...evaluatedIds].filter((id) => MIGRATED_GROUP1_CONFIG_RULE_IDS.includes(id as never)),
-      ),
-    ).toEqual(new Set(MIGRATED_GROUP1_CONFIG_RULE_IDS));
+      [...evaluatedIds].some((id) => !MIGRATED_GROUP1_CONFIG_RULE_IDS.includes(id as never)),
+    ).toBe(true);
+    for (const id of MIGRATED_GROUP1_CONFIG_RULE_IDS) expect(evaluatedIds.has(id)).toBe(true);
     const parity = compareV1Outputs(legacy.report, compat.report);
     expect(parity.equal).toBe(true);
   });
@@ -490,8 +494,6 @@ describe("evidence-aware rule rollout bridge", () => {
   });
 
   it("keeps shared-package topology rules unknown when a federation sibling has incomplete analysis", async () => {
-    const root = await fs.mkdtemp(path.join(os.tmpdir(), "mfdoctor-group4-incomplete-mf-sibling-"));
-    roots.push(root);
     const host = federationProjectFacts("host", { react: { singleton: true } }, ["react"]);
     const incomplete = federationProjectFacts("incomplete", { react: { singleton: false } }, [
       "react",
@@ -508,9 +510,6 @@ describe("evidence-aware rule rollout bridge", () => {
       },
       exceeded: [{ kind: "files", limit: 1 }],
     };
-    const files = [path.join(root, "host.json"), path.join(root, "incomplete.json")];
-    await fs.writeFile(files[0]!, JSON.stringify(host));
-    await fs.writeFile(files[1]!, JSON.stringify(incomplete));
     const migrated = await runMigratedFederationRules(
       {
         projects: [host, incomplete],
@@ -553,6 +552,7 @@ describe("evidence-aware rule rollout bridge", () => {
     const legacy = await analyzeFederation(files);
     const shadow = await analyzeFederation(files, { evidenceRollout: federationShadowRollout() });
     expect(compareV1Outputs(legacy.report, shadow.report).equal).toBe(true);
+    expect(shadow.report.summary).toEqual(legacy.report.summary);
     expect(shadow.evidence?.parity?.equal).toBe(true);
     expect(
       shadow.evidence?.evaluations.some(
@@ -583,6 +583,7 @@ describe("evidence-aware rule rollout bridge", () => {
     const legacy = await analyzeFederation(files);
     const shadow = await analyzeFederation(files, { evidenceRollout: federationShadowRollout() });
     expect(compareV1Outputs(legacy.report, shadow.report).equal).toBe(true);
+    expect(shadow.report.summary).toEqual(legacy.report.summary);
     expect(shadow.evidence?.parity?.equal).toBe(true);
 
     const cycleFailEvals = shadow.evidence?.evaluations.filter(
@@ -1109,6 +1110,10 @@ describe("evidence-aware rule rollout bridge", () => {
     const compat = await analyze({ ...analyzeOptions, evidenceRollout: compatRollout() });
     expect(compareV1Outputs(legacy.report, shadow.report).equal).toBe(true);
     expect(compareV1Outputs(legacy.report, compat.report).equal).toBe(true);
+    expect(shadow.report.summary).toEqual(legacy.report.summary);
+    expect(compat.report.findings.map((finding) => finding.ruleId)).toEqual(
+      legacy.report.findings.map((finding) => finding.ruleId),
+    );
     expect(
       compat.evidence?.evaluations.find(
         (evaluation) => evaluation.rule.id === "reliability/external-runtime-provider-unverified",
@@ -1184,6 +1189,13 @@ describe("evidence-aware rule rollout bridge", () => {
         (evaluation) => evaluation.rule.id === "vite/host-init-inject-ssr",
       ),
     ).toMatchObject({ outcome: "fail", completeness: "complete" });
+    const hostInit = migrated.output.evaluations.find(
+      (evaluation) => evaluation.rule.id === "vite/host-init-inject-ssr",
+    );
+    expect(hostInit?.outcome).toBe("fail");
+    expect(
+      hostInit && "findings" in hostInit ? (hostInit.findings?.length ?? 0) : 0,
+    ).toBeGreaterThan(0);
     expect(
       migrated.output.evaluations.find(
         (evaluation) => evaluation.rule.id === "vite/host-init-inject-ssr",
@@ -1407,6 +1419,10 @@ describe("evidence-aware rule rollout bridge", () => {
 
     expect(compareV1Outputs(legacy.report, shadow.report).equal).toBe(true);
     expect(compareV1Outputs(legacy.report, compat.report).equal).toBe(true);
+    expect(shadow.report.summary).toEqual(legacy.report.summary);
+    expect(compat.report.findings.map((finding) => finding.ruleId)).toEqual(
+      legacy.report.findings.map((finding) => finding.ruleId),
+    );
     expect(shadow.evidence?.parity?.equal).toBe(true);
     for (const ruleId of [
       "config/remote-localhost-in-production",
@@ -1496,6 +1512,10 @@ describe("evidence-aware rule rollout bridge", () => {
 
     expect(compareV1Outputs(legacy.report, shadow.report).equal).toBe(true);
     expect(compareV1Outputs(legacy.report, compat.report).equal).toBe(true);
+    expect(shadow.report.summary).toEqual(legacy.report.summary);
+    expect(compat.report.findings.map((finding) => finding.ruleId)).toEqual(
+      legacy.report.findings.map((finding) => finding.ruleId),
+    );
     expect(shadow.evidence?.parity?.equal).toBe(true);
     expect(legacy.report.findings.some((finding) => finding.ruleId === "vite/remote-hmr-dev")).toBe(
       false,
@@ -1567,6 +1587,7 @@ describe("evidence-aware rule rollout bridge", () => {
       legacy.report.findings.some((finding) => finding.ruleId === "doctor/partial-analysis"),
     ).toBe(true);
     expect(compareV1Outputs(legacy.report, shadow.report).equal).toBe(true);
+    expect(shadow.report.summary).toEqual(legacy.report.summary);
     expect(shadow.evidence?.parity?.equal).toBe(true);
     expect(
       compat.report.findings.some((finding) => finding.ruleId === "doctor/partial-analysis"),
@@ -2039,6 +2060,7 @@ describe("evidence-aware rule rollout bridge", () => {
       "shared/deep-import-bypass": "low",
       "shared/prefix-share-recommended": "high",
     };
+    let checked = 0;
     for (const [id, ceiling] of Object.entries(ceilings)) {
       const evaluation = compat.evidence?.evaluations.find((item) => item.rule.id === id);
       expect(evaluation).toBeDefined();
@@ -2048,7 +2070,9 @@ describe("evidence-aware rule rollout bridge", () => {
       expect(rank).toBeDefined();
       expect(ceilingRank).toBeDefined();
       expect(rank!).toBeLessThanOrEqual(ceilingRank!);
+      checked += 1;
     }
+    expect(checked).toBeGreaterThan(0);
   });
 
   it("routes every Group 1 bridge, SSR, and runtime-plugin rule through the bridge with V1 parity", async () => {
@@ -2339,10 +2363,8 @@ describe("evidence-aware rule rollout bridge", () => {
         rules: quietRules,
       });
       const findingIds = new Set(compat.report.findings.map((finding) => finding.ruleId));
-      expect(new Set(bridgeReportIds(compat.report))).toEqual(
-        new Set(entry.expectedIds.filter((id) => id.startsWith("bridge/"))),
-      );
       expect(findingIds).toEqual(new Set(entry.expectedIds));
+      expect(bridgeReportIds(compat.report).every((id) => id.startsWith("bridge/"))).toBe(true);
       expect(compareV1Outputs(legacy.report, compat.report).equal).toBe(true);
       const evaluatedIds = new Set(
         compat.evidence?.evaluations.map((evaluation) => evaluation.rule.id),
@@ -2397,6 +2419,10 @@ describe("evidence-aware rule rollout bridge", () => {
       expect(legacy.facts.imports.sourceReadFailures).toContain("src/unreadable.tsx");
       expect(compareV1Outputs(legacy.report, shadow.report).equal).toBe(true);
       expect(compareV1Outputs(legacy.report, compat.report).equal).toBe(true);
+      expect(shadow.report.summary).toEqual(legacy.report.summary);
+      expect(compat.report.findings.map((finding) => finding.ruleId)).toEqual(
+        legacy.report.findings.map((finding) => finding.ruleId),
+      );
       expect(
         legacy.report.findings.some(
           (finding) => finding.ruleId === "bridge/missing-fallback-loading",

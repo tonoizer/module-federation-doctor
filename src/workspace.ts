@@ -591,13 +591,6 @@ function normalizeEvidenceDigest(value: unknown): string | undefined {
   return digest && /^[a-f0-9]{64}$/.test(digest) ? digest : undefined;
 }
 
-function digestForPath(digests: unknown, candidate: string): string | undefined {
-  const values = asJsonRecord(digests);
-  if (!values) return undefined;
-  const normalized = candidate.replaceAll("\\", "/");
-  return normalizeEvidenceDigest(values[candidate] ?? values[normalized]);
-}
-
 function safeProjectEvidencePath(
   projectRoot: string,
   candidate: unknown,
@@ -650,7 +643,7 @@ function collectWorkspaceEvidenceTargets(
 
   const imports = asJsonRecord(envelope.imports);
   for (const sourceFile of stringValues(imports?.sourceFiles)) {
-    add("source", sourceFile, digestForPath(imports?.sourceDigests, sourceFile));
+    add("source", sourceFile);
   }
 
   const artifacts = asJsonRecord(envelope.artifacts);
@@ -1170,13 +1163,9 @@ export async function discoverWorkspaceProjectsWithBudget(
     if (options.group !== undefined) continue;
     const contents = preloadedContents.get(selectedFile.file);
     if (!contents) continue;
-    try {
-      const group = federationGroupFromContents(contents);
-      if (group) groups.add(group);
-      else ungrouped += 1;
-    } catch {
-      // Invalid payloads are surfaced through diagnostics, not group metadata.
-    }
+    const group = federationGroupFromContents(contents);
+    if (group) groups.add(group);
+    else ungrouped += 1;
   }
   return {
     files: selectedFiles,

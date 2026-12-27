@@ -116,23 +116,25 @@ describe("finding lineage and history", () => {
     const improved = finding("fail", "info");
     const resolved = finding("pass", "info");
     const newFailure = finding("fail", "error", "vue");
+    const unchanged = finding("fail", "warning", "lodash");
     const previous = createFindingHistorySnapshot({
       snapshotId: "snapshot-before",
       completeness: "complete",
       comparable: true,
-      evaluations: [persistent, newFailure],
+      evaluations: [persistent, newFailure, unchanged],
     });
     const next = createFindingHistorySnapshot({
       snapshotId: "snapshot-after",
       completeness: "complete",
       comparable: true,
-      evaluations: [improved],
+      evaluations: [improved, unchanged],
     });
     const diff = diffFindingHistory(previous, next);
     const byState = new Map(diff.changes.map((item) => [item.findingLineageId, item.state]));
 
     expect(byState.get(persistent.findingLineageId)).toBe("improved");
     expect(byState.get(newFailure.findingLineageId)).toBe("resolved");
+    expect(byState.get(unchanged.findingLineageId)).toBe("persistent");
     expect(diff.comparable).toBe(true);
 
     const regression = diffFindingHistory(

@@ -74,10 +74,14 @@ function assertLimit(kind: AnalysisBudgetKind, value: unknown): asserts value is
     throw new TypeError(`${kind} budget must be a non-negative safe integer.`);
 }
 
+function budgetOptionName(kind: AnalysisBudgetKind): keyof AnalysisBudgets {
+  return `max${kind[0]!.toUpperCase()}${kind.slice(1)}` as keyof AnalysisBudgets;
+}
+
 export function resolveAnalysisBudgets(options: AnalysisBudgetOptions = {}): AnalysisBudgets {
   const result = { ...DEFAULT_ANALYSIS_BUDGETS };
   for (const kind of BUDGET_KINDS) {
-    const option = `max${kind[0]!.toUpperCase()}${kind.slice(1)}` as keyof AnalysisBudgetOptions;
+    const option = budgetOptionName(kind) as keyof AnalysisBudgetOptions;
     const value = options[option];
     if (value !== undefined) {
       const budgetKind = kind;
@@ -142,8 +146,7 @@ export class AnalysisBudgetTracker {
       const amount = values[kind] ?? 0;
       if (!Number.isSafeInteger(amount) || amount < 0)
         throw new TypeError(`${kind} usage must be a non-negative safe integer.`);
-      const limit =
-        this.limits[`max${kind[0]!.toUpperCase()}${kind.slice(1)}` as keyof AnalysisBudgets];
+      const limit = this.limits[budgetOptionName(kind)];
       if (this.usage[kind] + amount > limit) exceeded.push([kind, limit]);
     }
     for (const [kind, limit] of exceeded) {
