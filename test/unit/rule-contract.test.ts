@@ -880,7 +880,7 @@ describe("evidence-aware rule contract", () => {
       ruleInventory
         .find((entry) => entry.id === "ssr/remote-entry-target-mismatch")
         ?.applicability.bundlers?.map((item) => item.name),
-    ).toEqual(["vite", "rspack"]);
+    ).toEqual(["vite", "rspack", "rsbuild", "webpack", "modern"]);
     expect(
       ruleInventory
         .find((entry) => entry.id === "config/alias-share-bypass")

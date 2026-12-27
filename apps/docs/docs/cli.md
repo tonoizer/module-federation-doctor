@@ -289,8 +289,10 @@ correlates it with local mfdoctor project facts. Project files default to
 
 mfdoctor never fetches URLs found in a trace and never executes remote
 JavaScript. It collapses trace URLs to origin plus basename and redacts token,
-cookie, authorization, password, and secret fields before emitting findings.
-There is no HTML doctor UI and no in-browser mfdoctor agent.
+cookie, authorization, password, secret, `sig`, and `signature` query values,
+plus free-text Bearer tokens, before emitting findings.
+Incomplete correlation, including missing emit evidence on the matched project
+facts, exits `2`. There is no HTML doctor UI and no in-browser mfdoctor agent.
 
 ## Inspect the rule catalog
 

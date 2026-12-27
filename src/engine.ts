@@ -1123,7 +1123,7 @@ async function analyzeFederationImpl(
           (project.imports?.sourceReadFailures?.length ?? 0) > 0,
       );
 
-    if (rolloutMode === "legacy" || rolloutMode === "shadow") {
+    if (rolloutMode === "legacy" || rolloutMode === "shadow" || rolloutMode === "v2-preview") {
       legacyFederationFindings = legacyFederationFindings.concat(
         legacyFederationFindingsForGroup(
           projectGroup,

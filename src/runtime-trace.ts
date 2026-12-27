@@ -967,9 +967,19 @@ export async function loadRuntimeTraceFile(filePath: string): Promise<RuntimeTra
         pointer: error.pointer,
       });
     }
+    const code =
+      typeof error === "object" && error !== null && "code" in error
+        ? String((error as NodeJS.ErrnoException).code ?? "")
+        : "";
+    const failureCode =
+      code === "ENOENT"
+        ? "not-found"
+        : code === "EACCES" || code === "EPERM"
+          ? "permission-denied"
+          : "read-failed";
     throw new RuntimeTraceError(`Unable to read runtime trace: ${resolved}`, {
       fileLabel: resolved,
-      failureCode: "malformed-json",
+      failureCode,
       pointer: "/",
     });
   } finally {
@@ -1866,7 +1876,12 @@ export async function analyzeRuntime(options: {
       projects: projects.length,
       findings: findings.length,
     },
-    exitCode: findings.some((item) => item.severity === "error") ? 1 : 0,
+    exitCode:
+      report.status?.complete !== true
+        ? 2
+        : findings.some((item) => item.severity === "error")
+          ? 1
+          : 0,
     ...(evidence ? { evidence } : {}),
   };
 }

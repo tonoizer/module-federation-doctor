@@ -61,6 +61,7 @@ export type RuleReasonCode =
   | "unsupported"
   | "applicability-unknown"
   | "not-applicable"
+  | "evidence-inconclusive"
   | "rule-result";
 
 interface RuleEvaluationBase {

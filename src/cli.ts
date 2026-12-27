@@ -341,7 +341,7 @@ export function parseArgs(argv: string[]): Parsed {
       parsed.workspace = true;
     } else if (value === "--glob" && (command === "federation" || command === "workspace")) {
       const next = argv[index + 1];
-      if (!next) throw usageError("--glob needs a pattern.", { command });
+      if (!next || next.startsWith("-")) throw usageError("--glob needs a pattern.", { command });
       parsed.globs.push(next);
       parsed.workspace = true;
       index += 1;

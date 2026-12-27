@@ -1153,7 +1153,10 @@ export const builtInRules: DoctorRule[] = [
       if (shouldSkipFragmentRemoteEntryInvalid(context, remote.entry)) continue;
       if (
         !remote.version &&
-        (!remote.entry || (!remote.entry.includes("@") && !/^https?:\/\//.test(remote.entry)))
+        (!remote.entry ||
+          (!remote.entry.includes("@") &&
+            !/^https?:\/\//.test(remote.entry) &&
+            !/^\/\/[^/\s]/.test(remote.entry)))
       )
         report(
           context,
@@ -2379,7 +2382,9 @@ export const builtInRules: DoctorRule[] = [
   }),
   createRule("shared/version-unsatisfied", "error", (context) => {
     for (const [name, shared] of Object.entries(mf(context)?.shared ?? {})) {
-      const installed = context.facts.dependencies.installed[name];
+      const installed =
+        context.facts.dependencies.installed[name] ??
+        context.facts.dependencies.installed[npmPackageName(name)];
       if (
         installed &&
         typeof shared.requiredVersion === "string" &&
