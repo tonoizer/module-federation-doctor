@@ -1,5 +1,16 @@
 # @tonoizer/mfdoctor
 
+## 2.0.5
+
+### Patch Changes
+
+- 7799792: Redact signed URL query values (`sig`, `signature`) and free-text Bearer tokens. Parse `.mts` and `.cts` as TypeScript. Accept protocol-relative remote entries. Check shared subpath keys against the installed package version. List every applicable bundler on `ssr/remote-entry-target-mismatch`. Keep federation findings in `v2-preview`. Report incomplete adapter analysis separately from policy failure. Return exit `2` when runtime correlation is incomplete. Treat a SARIF report with omitted status as incomplete. Stop `--glob` from consuming the next flag. Include `evidence-inconclusive` in `RuleReasonCode`. Keep unreadable canonical config arrays opaque instead of empty.
+- c06ae09: Report `federation/version-conflict` when a consumer range is unsatisfied even if that project has no installed version, and treat `workspace:` requiredVersion prefixes the same way as project-level shared version checks.
+- da5cfdd: Stop scheduling queued analysis work after a worker fails, while preserving the original error and the order of successful results.
+- 680aaf3: Drop the empty `builds[].capabilities.patternProperties` object from the published project schema. The field already rejected unknown keys through `additionalProperties: false`.
+  
+  Stop listing an unused `moduleFederation` evidence read on `config/split-chunks-mf-runtime`. The rule judges observed splitChunks facts and does not inspect Module Federation config.
+
 ## 2.0.4
 
 ### Patch Changes
