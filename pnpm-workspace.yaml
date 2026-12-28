@@ -49,6 +49,8 @@ dangerouslyAllowAllBuilds: false
 overrides:
   "unhead>parse5": 8.1.1
   "@module-federation/vite@1.23.2>@module-federation/dts-plugin": 2.9.7
+  # GHSA-pj2v-wx4q-45vc: patched compatible Undici 7.x.
+  "undici@7.30.1": 7.30.4
 
 allowBuilds:
   "@parcel/watcher": false
