@@ -16,9 +16,8 @@ export const TOOLING_PATHS = [
   "evals/agents/system-prompt.md",
 ];
 
-export function run(command, args, options = {}) {
+function finished(child) {
   return new Promise((resolve) => {
-    const child = spawn(command, args, { ...options, stdio: ["ignore", "pipe", "pipe"] });
     let stdout = "";
     let stderr = "";
     child.stdout.on("data", (chunk) => (stdout += chunk));
@@ -28,12 +27,26 @@ export function run(command, args, options = {}) {
   });
 }
 
-async function must(command, args, options) {
-  const result = await run(command, args, options);
+const stdio = ["ignore", "pipe", "pipe"];
+
+export function run(command, args, options = {}) {
+  return finished(spawn(command, args, { ...options, stdio }));
+}
+
+// Apart from run(), so that the paths passed there never reach a shell.
+export function runShell(command, options = {}) {
+  return finished(spawn("bash", ["-c", command], { ...options, stdio }));
+}
+
+function output(result, label) {
   if (result.code !== 0) {
-    throw new Error(`${command} ${args.join(" ")} failed: ${result.stderr || result.stdout}`);
+    throw new Error(`${label} failed: ${result.stderr || result.stdout}`);
   }
   return result.stdout.trim();
+}
+
+async function must(command, args, options) {
+  return output(await run(command, args, options), `${command} ${args.join(" ")}`);
 }
 
 export async function createWorkspace({ repo, base, tooling, root, testCase }) {
@@ -102,7 +115,7 @@ export async function createWorkspace({ repo, base, tooling, root, testCase }) {
   const tools = {
     ...workspace,
     git,
-    sh: (command) => must("bash", ["-c", command], { cwd: dir }),
+    sh: async (command) => output(await runShell(command, { cwd: dir }), command),
     write: async (file, content) => {
       await mkdir(path.dirname(path.join(dir, file)), { recursive: true });
       await writeFile(path.join(dir, file), content);
