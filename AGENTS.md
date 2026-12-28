@@ -101,6 +101,8 @@ upstream `mf` skill, not this playbook.
 These rules apply when changing this repository. Diagnosing a consumer app
 stays in the loop above.
 
+- Set up a fresh checkout with `pnpm install && pnpm build`. Every `vp run` task
+  needs `dist/`. When `vp` is not found, use `pnpm exec vp`.
 - `vp run policy:check` keeps the ten-day `minimumReleaseAge`
   gate (strict, fail closed when a publish time is missing) and allows only
   exact excludes that `pnpm-lock.yaml` already installs. If a version is too
@@ -116,3 +118,8 @@ stays in the loop above.
   a fix. That skill's pull request is the failing test and the repro report,
   not the fix. Prove user-facing CLI and post-emit behavior with
   `.cursor/skills/verify-mfdoctor`.
+- Do not wait for CI in a `sleep`, `while`, or `--watch` command. Read the checks
+  once. When some are pending, say which, say what you will not do until they
+  finish, and end the turn, or use a tool that wakes you on CI events.
+- When a pull request can't be opened, put its full title and description in the
+  final message. The reader can't open files on your machine.

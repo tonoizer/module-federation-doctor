@@ -1,4 +1,5 @@
 #!/usr/bin/env sh
 
-vp run fmt:check
-vp run lint
+# Not `vp run`: that loads every example's config and fails until dist/ is built.
+vp fmt --check .
+vp lint --deny-warnings .
