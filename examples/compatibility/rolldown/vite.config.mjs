@@ -19,8 +19,8 @@ export default defineConfig({
   root,
   plugins: [
     federation(mfOptions),
+    // No `moduleFederation` here: this cell proves that the adapter reads it.
     federationDoctor({
-      moduleFederation: mfOptions,
       rules: {
         "artifact/types-missing": "off",
         "artifact/dts-disabled": "off",

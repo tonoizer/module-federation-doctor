@@ -328,9 +328,9 @@ describe("built-in rules", () => {
     expect(findings).toEqual([]);
   });
 
-  it("accepts Nuxt's official Vite federation adapter", async () => {
+  it.each(["vite", "rspack"])("accepts Nuxt's official %s federation adapter", async (name) => {
     const facts = {
-      bundler: { name: "vite", mode: "ci" },
+      bundler: { name, mode: "ci" },
       dependencies: { declared: { "@module-federation/nuxt": "0.1.0" } },
     } as unknown as ProjectFacts;
     const findings: Array<

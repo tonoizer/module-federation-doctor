@@ -13,8 +13,8 @@ export default {
   output: { assetPrefix: "/dist/" },
   plugins: [
     pluginModuleFederation(firstOptions),
+    // No `moduleFederation` here: this cell proves that the adapter reads it.
     pluginModuleFederationDoctor({
-      moduleFederation: firstOptions,
       rules: {
         "artifact/types-missing": "off",
         "artifact/dts-disabled": "off",

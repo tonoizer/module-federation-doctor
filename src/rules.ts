@@ -713,6 +713,7 @@ const OBSERVABILITY_SUPPORT_RANGE = `>=${OBSERVABILITY_SUPPORT_FLOOR}`;
 const OBSERVABILITY_PACKAGE_PATH = `/node_modules/${OBSERVABILITY_PACKAGE}/`;
 const RSBUILD_PLUGIN_PACKAGE = "@module-federation/rsbuild-plugin";
 const ENHANCED_MF_PACKAGE = "@module-federation/enhanced";
+const NUXT_MF_PACKAGE = "@module-federation/nuxt";
 const RSPACK_LEGACY_MF_PACKAGE = "@module-federation/rspack";
 /** MF 2.0 generation / enhanced options that Rsbuild `moduleFederation.options` (1.5) ignores. */
 const MF2_ONLY_ON_RSBUILD_15 = [
@@ -1221,6 +1222,8 @@ export const builtInRules: DoctorRule[] = [
     const name = mf(context)?.name?.trim();
     if (!name) return;
     if (uniqueName === name) return;
+    // Nuxt sets uniqueName itself, so an app author has nothing to correct.
+    if (context.facts.dependencies.declared[NUXT_MF_PACKAGE]) return;
     const pluginCount = context.facts.bundler.moduleFederationPluginCount;
     // uniqueName is compiler-scoped and cannot equal every container on a
     // multi-plugin compiler (webpack smoke registers checkout + catalog).
@@ -2755,9 +2758,9 @@ export const builtInRules: DoctorRule[] = [
     }
     const packageName = expected[bundler];
     const declared = context.facts.dependencies.declared;
-    // Nuxt owns the Vite federation integration through its official adapter;
-    // the adapter depends on @module-federation/vite internally.
-    if (bundler === "vite" && declared["@module-federation/nuxt"]) return;
+    // Nuxt owns the federation integration through its official module, which
+    // brings @module-federation/vite or @module-federation/enhanced itself.
+    if ((bundler === "vite" || bundler === "rspack") && declared[NUXT_MF_PACKAGE]) return;
     // Webpack's native ModuleFederationPlugin is a valid integration path even
     // when the MF2 enhanced package is not installed. The compiler probe is
     // stronger evidence than package metadata in this case.

@@ -496,11 +496,49 @@ async function withBaseline(
   };
 }
 
+/**
+ * Terminal state that an adapter keeps while one process analyzes the same
+ * project more than once (watch rebuilds, several Vite environments). Report
+ * files are always written; only repeated terminal output is held back.
+ */
+export type TerminalSession = {
+  /** Write report files only. A later analysis in the same build prints. */
+  silent?: boolean;
+  /** Say in one line that a rebuild changed nothing, instead of printing it again. */
+  watch?: boolean;
+  /** Findings and completeness that were printed last. */
+  printed?: string;
+};
+
+function terminalSessionFormats(
+  session: TerminalSession | undefined,
+  report: DoctorReport,
+  output: ResolvedDoctorOptions["output"],
+): OutputFormat[] {
+  if (!session || !output.formats.includes("terminal")) return output.formats;
+  const withoutTerminal = output.formats.filter((format) => format !== "terminal");
+  if (session.silent) return withoutTerminal;
+  const current = JSON.stringify([
+    report.status,
+    report.findings.map((finding) => [finding.fingerprint, finding.severity]),
+  ]);
+  if (session.printed !== current) {
+    session.printed = current;
+    return output.formats;
+  }
+  if (session.watch && report.findings.length > 0 && !output.stdout)
+    process.stdout.write(
+      `mfdoctor: ${report.findings.length} finding(s) unchanged since the last build.\n`,
+    );
+  return withoutTerminal;
+}
+
 async function runAnalysis(
   options: DoctorOptions = {},
   emittedAssets?: string[],
   diagnostics?: BuildDiagnostics,
   buildOutputs?: BuildOutputInput[],
+  terminal?: TerminalSession,
 ): Promise<AnalysisResult> {
   const runId = randomUUID();
   let resolved: ResolvedDoctorOptions | undefined;
@@ -519,7 +557,11 @@ async function runAnalysis(
           .map((output) => output.outputRoot)
           .filter((value): value is string => Boolean(value))
       : undefined;
-    const collected = await collectProjectAnalysis(resolvedOptions, boundedRoots);
+    const collected = await collectProjectAnalysis(
+      resolvedOptions,
+      boundedRoots,
+      diagnostics?.emittedFiles,
+    );
     facts = collected.facts;
     const sourceTexts = collected.sourceTexts;
     if (emittedAssets)
@@ -707,7 +749,7 @@ async function runAnalysis(
       safeFacts,
       report,
       resolvedOptions.output.directory,
-      resolvedOptions.output.formats,
+      terminalSessionFormats(terminal, report, resolvedOptions.output),
       {
         quiet: resolvedOptions.quiet,
         printLog: resolvedOptions.printLog,
@@ -788,8 +830,9 @@ export async function analyzeBuild(
   emittedAssets: string[],
   diagnostics?: BuildDiagnostics,
   buildOutputs?: BuildOutputInput[],
+  terminal?: TerminalSession,
 ): Promise<AnalysisResult> {
-  return runAnalysis(options, emittedAssets, diagnostics, buildOutputs);
+  return runAnalysis(options, emittedAssets, diagnostics, buildOutputs, terminal);
 }
 
 function pushFederationFinding(
