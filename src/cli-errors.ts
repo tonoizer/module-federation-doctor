@@ -1,7 +1,5 @@
 import { CLI_OPERATIONS, type CliOperationContract } from "./capabilities.js";
-import { EvidenceReaderError } from "./evidence-reader.js";
-import { ProbeError } from "./probe.js";
-import { RuntimeTraceError } from "./runtime-trace.js";
+import { EvidenceReaderError, ProbeError, RuntimeTraceError } from "./errors.js";
 import type { DoctorFinding } from "./types.js";
 
 /** Capabilities `errorCodes` keys that CLI stderr can raise before a report exists. */

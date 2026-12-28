@@ -3,6 +3,7 @@ import http from "node:http";
 import https from "node:https";
 import { BlockList, isIP, type LookupFunction } from "node:net";
 import { Readable } from "node:stream";
+import { ProbeError } from "./errors.js";
 
 const DEFAULT_TIMEOUT_MS = 10_000;
 const DEFAULT_MAX_BYTES = 2 * 1024 * 1024;
@@ -96,12 +97,7 @@ export interface ManifestContract {
   };
 }
 
-export class ProbeError extends Error {
-  constructor(message: string) {
-    super(message);
-    this.name = "ProbeError";
-  }
-}
+export { ProbeError } from "./errors.js";
 
 function unbracketHostname(hostname: string): string {
   return hostname.startsWith("[") && hostname.endsWith("]") ? hostname.slice(1, -1) : hostname;

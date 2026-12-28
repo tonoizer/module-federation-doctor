@@ -31,9 +31,12 @@ import type {
 import { buildUiPayload, reportFromFindings } from "./ui-graph.js";
 import { fingerprint, looksLikeUrl, redact, redactRuntimeUrl, sortFindings } from "./utils.js";
 import { mapBounded } from "./async-map.js";
+import { RuntimeTraceError } from "./errors.js";
 import type { EvidenceRolloutController } from "./evidence-rollout.js";
 import { createEvidenceRolloutController } from "./evidence-rollout.js";
 import { compareV1Outputs } from "./evidence-parity.js";
+
+export { RuntimeTraceError } from "./errors.js";
 
 const FAILED = new Set(["error", "failed", "timeout"]);
 const REMOTE_PHASES = new Set([
@@ -75,54 +78,6 @@ const KNOWN_OUTCOMES = new Set([
   "success",
 ]);
 const MAX_EVIDENCE_ITEMS = 24;
-
-type RuntimeTraceFailureCode =
-  | "malformed-json"
-  | "not-found"
-  | "permission-denied"
-  | "read-failed"
-  | "oversized-input"
-  | "wrong-document-kind"
-  | "unsupported-version"
-  | "invalid-field"
-  | "unsupported-shape";
-
-interface RuntimeTraceErrorDetails {
-  fileLabel?: string;
-  failureCode: RuntimeTraceFailureCode;
-  pointer: string;
-}
-
-export class RuntimeTraceError extends Error {
-  readonly details: RuntimeTraceErrorDetails;
-  readonly fileLabel: string | undefined;
-  readonly failureCode: RuntimeTraceFailureCode;
-  readonly pointer: string;
-
-  constructor(message: string, details?: Partial<RuntimeTraceErrorDetails>) {
-    super(message);
-    this.name = "RuntimeTraceError";
-    const pointer =
-      details?.pointer ?? message.match(/\/(?:[A-Za-z0-9_~-]+(?:\/[A-Za-z0-9_~-]+)*)?/)?.[0] ?? "/";
-    const failureCode =
-      details?.failureCode ??
-      (message.includes("Wrong runtime trace document kind")
-        ? "wrong-document-kind"
-        : message.includes("schema version") || message.includes("source contract")
-          ? "unsupported-version"
-          : message.includes("shape") || message.includes("must be an object")
-            ? "unsupported-shape"
-            : "invalid-field");
-    this.details = {
-      ...(details?.fileLabel ? { fileLabel: details.fileLabel } : {}),
-      failureCode,
-      pointer,
-    };
-    this.fileLabel = details?.fileLabel;
-    this.failureCode = failureCode;
-    this.pointer = pointer;
-  }
-}
 
 function asRecord(value: unknown): Record<string, unknown> | undefined {
   return isObject(value) ? value : undefined;
