@@ -44,8 +44,8 @@ Before submitting a PR, run the full repository check:
 vp run check
 ```
 
-`vp run demo:showcase` is a release gate for the one-rule CLI fixtures under
-`examples/showcase`. Per-bundler build and mfdoctor demos live under
+`vp run test:demos` runs every demo catalog, including the one-rule CLI fixtures
+under `examples/showcase`. It needs a fresh `vp run --filter . build`. Per-bundler build and mfdoctor demos live under
 `examples/standalone-findings`; keep them current when adapter wiring or
 catchable configuration rules change.
 
