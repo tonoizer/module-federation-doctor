@@ -9,16 +9,16 @@
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
-    "@module-federation/vite": "1.23.2",
+    "@module-federation/vite": "1.26.1",
     "react": "catalog:",
     "react-dom": "catalog:"
   },
   "devDependencies": {
     "@tonoizer/mfdoctor": "workspace:*",
-    "@types/react": "19.2.17",
-    "@types/react-dom": "19.2.3",
-    "@vitejs/plugin-react": "6.0.4",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.3.1",
     "typescript": "5.9.3",
-    "vite": "8.1.7"
+    "vite": "8.4.4"
   }
 }

@@ -143,12 +143,12 @@ try {
       },
       dependencies: {
         "@tonoizer/mfdoctor": `file:${tarball}`,
-        "@rspack/cli": "2.1.5",
-        "@rspack/core": "2.1.5",
-        "@rsbuild/core": "2.1.5",
-        vite: "8.1.0",
-        webpack: "5.105.4",
-        "webpack-cli": "6.0.1",
+        "@rspack/cli": "2.3.7",
+        "@rspack/core": "2.3.7",
+        "@rsbuild/core": "2.3.10",
+        vite: "8.4.4",
+        webpack: "5.114.0",
+        "webpack-cli": "7.3.3",
       },
     }),
   );

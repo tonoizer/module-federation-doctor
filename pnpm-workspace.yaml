@@ -11,8 +11,8 @@ packages:
   - "fixtures/**/*"
 
 catalog:
-  react: 19.3.0
-  react-dom: 19.3.0
+  react: 19.3.1
+  react-dom: 19.3.1
 
 saveExact: true
 strictPeerDependencies: false
@@ -41,56 +41,10 @@ strictDepBuilds: true
 # Keep the escape hatch visible and disabled in the committed policy.
 dangerouslyAllowAllBuilds: false
 
-# GHSA-qwww-vcr4-c8h2 / issue #61, Rspress still depends on react-router-dom ^7
-# (which pins react-router 7.x). Drop this override when @rspress/core depends on
-# react-router >=8.3.0. react-router-dom has no 8.x release yet.
-# Dependabot alert #48 / GHSA-2v37-7h3g-55p8, nanoid <3.3.18 infinite loop when size is zero. Drop when upstream pins >=3.3.18.
-# Dependabot alerts #57/#59/#69, fast-uri <3.1.9 (GHSA-58mr-gqgx-xq4g,
-# GHSA-qw65-cvwx-89v3, GHSA-hrr3-gc8f-f4qj; also covers #49–#52). Drop when
-# upstream pins >=3.1.9.
-# Vitest 4.x stays on 4.1.12 so @vitest/mocker includes the 4.1.12 advisory
-# fixes. Vite-plus 1.1.0 still pins the 5.0.3 line; override that line to
-# 5.0.5 so @vitest/browser and @vitest/ui include the server.fs.deny fix.
-# Drop the 4.x pins when the root test runner moves to Vitest 5, and drop
-# the 5.x pins when vite-plus depends on >=5.0.5.
-# Dependabot alerts #71/#72 / GHSA-85c8-ppgw-ccpr, GHSA-5gmw-xhrv-c9v3,
-# tinypool <=2.1.0 prototype-pollution gadgets to RCE. Exact pin from
-# oxfmt@0.62.0/0.64.0 via vite-plus. Drop when oxfmt pins tinypool >=2.1.2.
-# Dependabot alert #73 / GHSA-68fv-2mgg-jv7q, source-map-js <1.2.2 event-loop
-# DoS via indexed source-map offsets. Drop when postcss/sass pin >=1.2.2.
-# Dependabot alert #74 / GHSA-r4xh-jqrq-34v2, smol-toml <=1.8.0 quadratic
-# parse() DoS. Drop when knip pins >=1.9.0.
-# Dependabot alert #75 / GHSA-pqg4-j6r4-53mv, shell-quote <1.11.0 command
-# injection via line terminator after a comment token. Drop when
-# launch-editor pins >=1.11.0.
+# GHSA-wp8c-jm64-5g84, parse5 <8.1.1. Rspress still pulls parse5 7 through unhead.
+# Drop when unhead depends on parse5 >=8.1.1.
 overrides:
-  # GHSA-wp8c-jm64-5g84: use the compatible parent that supports parse5 8.
-  "rehype-raw@7.0.0>hast-util-raw": 9.2.2
-  "hast-util-raw@9.2.2>parse5": 8.1.1
-  react-router: 8.3.0
-  "nanoid@3": 3.3.18
-  "fast-uri@3": 3.1.9
-  "tinypool@2.1.0": 2.1.2
-  "source-map-js@1": 1.2.2
-  "smol-toml@1": 1.9.0
-  "shell-quote@1": 1.11.0
-  # @module-federation/{enhanced,vite,rsbuild-plugin} 2.9.2 / 1.23.2 still pin
-  # dts-plugin 2.9.2. 2.9.7 pins undici 7.30.1 and ws 8.23.1.
-  "@module-federation/dts-plugin": 2.9.7
-  # GHSA-pj2v-wx4q-45vc: patched compatible Undici 7.x.
-  "undici@7.30.1": 7.30.4
-  # GHSA-6jpm-p5cq-9q44: patched Terser source-map handling.
-  "terser@5": 5.51.4
-  "vitest@4": 4.1.12
-  "@vitest/browser@4": 4.1.12
-  "@vitest/browser-preview@4": 4.1.12
-  "@vitest/expect@4": 4.1.12
-  "@vitest/mocker@4": 4.1.12
-  "@vitest/pretty-format@4": 4.1.12
-  "@vitest/runner@4": 4.1.12
-  "@vitest/snapshot@4": 4.1.12
-  "@vitest/spy@4": 4.1.12
-  "@vitest/utils@4": 4.1.12
+  "unhead>parse5": 8.1.1
 
 allowBuilds:
   "@parcel/watcher": false

@@ -11,16 +11,16 @@
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
-    "@module-federation/enhanced": "2.9.2",
     "@mfdoctor-example/shared-ui": "workspace:*",
+    "@module-federation/enhanced": "2.9.7",
     "react": "18.3.1",
     "react-dom": "18.3.1"
   },
   "devDependencies": {
+    "@rspack/cli": "2.3.7",
+    "@rspack/core": "2.3.7",
+    "@rspack/dev-server": "2.2.3",
     "@tonoizer/mfdoctor": "workspace:*",
-    "@rspack/cli": "2.1.5",
-    "@rspack/core": "2.1.5",
-    "@rspack/dev-server": "2.1.0",
     "@types/react": "18.3.18",
     "@types/react-dom": "18.3.5",
     "typescript": "5.9.3"

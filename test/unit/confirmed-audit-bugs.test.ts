@@ -534,7 +534,7 @@ minimumReleaseAgeExclude:
       ruleCount: number;
     };
 
-    expect(workflow).toContain("mcr.microsoft.com/playwright:v1.63.0-noble");
+    expect(workflow).toContain("mcr.microsoft.com/playwright:v1.66.1-noble");
     expect(workflow).not.toContain("playwright:v1.62.1-noble");
     expect(packCheck).toContain('compare: "mfdoctor manifest compare result"');
     expect(packCheck).toContain('"rule-inventory": "mfdoctor rule migration inventory"');

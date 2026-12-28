@@ -8,10 +8,10 @@
     "clean": "node -e \"import('node:fs').then(fs=>fs.rmSync('dist',{recursive:true,force:true}))\""
   },
   "dependencies": {
-    "@module-federation/rsbuild-plugin": "2.9.2"
+    "@module-federation/rsbuild-plugin": "2.9.7"
   },
   "devDependencies": {
-    "@tonoizer/mfdoctor": "workspace:*",
-    "@rsbuild/core": "2.1.8"
+    "@rsbuild/core": "2.3.10",
+    "@tonoizer/mfdoctor": "workspace:*"
   }
 }
