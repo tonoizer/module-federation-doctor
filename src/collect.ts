@@ -1,8 +1,9 @@
+import fsSync from "node:fs";
 import fs from "node:fs/promises";
 import { createRequire } from "node:module";
 import path from "node:path";
 import fg from "fast-glob";
-import { parseSync, visitorKeys } from "oxc-parser";
+import { parse, visitorKeys } from "oxc-parser";
 import { packageName, normalizeModuleFederation } from "./normalize.js";
 import { readCanonicalModuleFederationConfig } from "./canonical-config.js";
 import { describeFederationInstances, federationInstanceRefs } from "./federation-instance.js";
@@ -123,29 +124,32 @@ async function findPackageFile(entry: string, root: string): Promise<string> {
  * Read UTF-8 after skip-before-read reserved a follow-`stat` size.
  * Uses the reserved byte count instead of `readFile`'s extra fstat.
  * If the file grew, the remainder is read and the caller extra-reserves.
+ *
+ * Synchronous on purpose: these are many small local files, and the promise
+ * API costs roughly ten times the read itself in event-loop round trips.
  */
-async function readUtf8AfterStatSize(
+function readUtf8AfterStatSize(
   absolutePath: string,
   reservedBytes: number,
-): Promise<{ source: string; bytes: number } | undefined> {
-  let handle: Awaited<ReturnType<typeof fs.open>> | undefined;
+): { source: string; bytes: number } | undefined {
+  let descriptor: number | undefined;
   try {
-    handle = await fs.open(absolutePath, "r");
+    descriptor = fsSync.openSync(absolutePath, "r");
     const firstSize = reservedBytes + 1;
-    const first = Buffer.alloc(firstSize);
-    const { bytesRead } = await handle.read(first, 0, firstSize, 0);
+    const first = Buffer.allocUnsafe(firstSize);
+    const bytesRead = fsSync.readSync(descriptor, first, 0, firstSize, 0);
     let buffer: Buffer;
     if (bytesRead < firstSize) {
       buffer = first.subarray(0, bytesRead);
     } else {
       const chunks = [first];
       let total = bytesRead;
-      const block = Buffer.alloc(64 * 1024);
+      const block = Buffer.allocUnsafe(64 * 1024);
       while (true) {
-        const next = await handle.read(block, 0, block.length, total);
-        if (next.bytesRead <= 0) break;
-        chunks.push(Buffer.from(block.subarray(0, next.bytesRead)));
-        total += next.bytesRead;
+        const next = fsSync.readSync(descriptor, block, 0, block.length, total);
+        if (next <= 0) break;
+        chunks.push(Buffer.from(block.subarray(0, next)));
+        total += next;
       }
       buffer = Buffer.concat(chunks, total);
     }
@@ -154,7 +158,13 @@ async function readUtf8AfterStatSize(
   } catch {
     return undefined;
   } finally {
-    await handle?.close().catch(() => undefined);
+    if (descriptor !== undefined) {
+      try {
+        fsSync.closeSync(descriptor);
+      } catch {
+        // The bytes were already read; a failed close does not change the evidence.
+      }
+    }
   }
 }
 
@@ -843,7 +853,45 @@ function recordSpecifier(
   else if (!hadNonReexport) scan.reexportOnly.add(specifier);
 }
 
-function scanSourceImports(source: string, file: string, scan: RawImportScan): boolean {
+/**
+ * Below this length a file cannot reach `MAX_AST_NODES`, so skipping the AST
+ * walk cannot hide a node-limit failure (the densest syntax measured is 1.5 nodes per char).
+ */
+const MAX_FAST_PATH_CHARS = 40_000;
+/**
+ * Text that can make the AST walk record more than the parser's module record:
+ * `require()` bindings and federation runtime calls. `\u` covers escaped
+ * identifiers. False positives only cost the slower walk.
+ */
+const NEEDS_AST_WALK = /\brequire\b|loadRemote|loadShare|registerRemotes|\\u/;
+/** A dynamic import argument that is exactly one plain string literal. */
+const PLAIN_STRING_LITERAL = /^(["'])([^"'\\\r\n]+)\1$/;
+
+/**
+ * Literal dynamic import specifiers when the module record alone proves what the
+ * AST walk would record, or undefined when the file needs the walk.
+ */
+function dynamicImportsWithoutAst(
+  source: string,
+  module: { dynamicImports: Array<{ moduleRequest: { start: number; end: number } }> },
+): string[] | undefined {
+  if (source.length > MAX_FAST_PATH_CHARS || NEEDS_AST_WALK.test(source)) return undefined;
+  const specifiers: string[] = [];
+  for (const { moduleRequest } of module.dynamicImports) {
+    const literal = PLAIN_STRING_LITERAL.exec(
+      source.slice(moduleRequest.start, moduleRequest.end),
+    )?.[2];
+    if (literal === undefined) return undefined;
+    specifiers.push(literal);
+  }
+  return specifiers;
+}
+
+async function scanSourceImports(
+  source: string,
+  file: string,
+  scan: RawImportScan,
+): Promise<boolean> {
   const unresolved = (api: UnresolvedDynamicApi): void => {
     scan.unresolvedDynamic.push({ api, file });
   };
@@ -854,7 +902,8 @@ function scanSourceImports(source: string, file: string, scan: RawImportScan): b
   }
 
   try {
-    const parsed = parseSync(file, source, {
+    // Parses off-thread; `program` is only deserialized when it is read below.
+    const parsed = await parse(file, source, {
       lang: parserLanguage(file),
       sourceType: "unambiguous",
     });
@@ -873,6 +922,12 @@ function scanSourceImports(source: string, file: string, scan: RawImportScan): b
       scan,
       root,
     );
+    const dynamicSpecifiers = dynamicImportsWithoutAst(source, parsed.module);
+    if (dynamicSpecifiers) {
+      for (const specifier of dynamicSpecifiers)
+        recordSpecifier(scan, specifier, true, file, "import");
+      return true;
+    }
     declareStatementBindings((parsed.program as unknown as AstNode).body, root);
     collectVarBindings(parsed.program, root);
 
@@ -954,15 +1009,14 @@ async function scanProjectImports(
     unresolvedDynamic: [],
     sourceReadFailures: [],
   };
-  const stats = await mapBounded(scan.sourceFiles, async (file) =>
-    fs
-      .stat(path.join(options.root, file))
-      .then((item) => item.size)
-      .catch(() => 0),
-  );
   const selected: Array<{ file: string; reservedBytes: number }> = [];
-  for (const [index, file] of scan.sourceFiles.entries()) {
-    const size = stats[index] ?? 0;
+  for (const file of scan.sourceFiles) {
+    let size = 0;
+    try {
+      size = fsSync.statSync(path.join(options.root, file)).size;
+    } catch {
+      // The read below reports a file that disappeared after the glob.
+    }
     // Skip-before-read: reserve from follow-stat size so oversized files are
     // never opened. `readUtf8AfterStatSize` then avoids `readFile`'s extra fstat.
     if (!tracker.reserve({ files: 1, sourceBytes: size })) continue;
@@ -970,9 +1024,9 @@ async function scanProjectImports(
   }
   scan.sourceFiles = selected.map(({ file }) => file);
   const identity = createAnalysisCacheIdentity(options);
-  const contents = await mapBounded(selected, async ({ file, reservedBytes }) => {
+  const contents = selected.map(({ file, reservedBytes }) => {
     if (!tracker.checkWallTime()) return { kind: "skipped" as const };
-    const read = await readUtf8AfterStatSize(path.join(options.root, file), reservedBytes);
+    const read = readUtf8AfterStatSize(path.join(options.root, file), reservedBytes);
     if (read === undefined) return { kind: "read-failed" as const };
     return { kind: "read" as const, source: read.source, bytes: read.bytes };
   });
@@ -1002,7 +1056,10 @@ async function scanProjectImports(
     parseable.push({
       file: selectedFile.file,
       source: input.source,
-      key: analysisCacheKey("source", selectedFile.file, contentDigest(input.source), identity),
+      // The digest only matters for reuse; `file` is already unique within one scan.
+      key: options.analysisCache
+        ? analysisCacheKey("source", selectedFile.file, contentDigest(input.source), identity)
+        : selectedFile.file,
     });
   }
   const cached = new Map<string, RawImportScan>();
@@ -1014,7 +1071,7 @@ async function scanProjectImports(
   }
   const parsedMisses = await mapBounded(misses, async ({ file, source, key }) => {
     const local = emptyImportScan();
-    const complete = scanSourceImports(source, file, local);
+    const complete = await scanSourceImports(source, file, local);
     return { file, key, scan: local, complete, bytes: Buffer.byteLength(source, "utf8") };
   });
   const parsedByKey = new Map(parsedMisses.map((item) => [item.key, item] as const));
@@ -1545,7 +1602,7 @@ async function collectArtifacts(
   }
   const contents = await mapBounded(selected, async ({ file, reservedBytes }) => {
     if (tracker && !tracker.checkWallTime()) return { kind: "skipped" as const };
-    const read = await readUtf8AfterStatSize(path.join(root, file), reservedBytes);
+    const read = readUtf8AfterStatSize(path.join(root, file), reservedBytes);
     if (read === undefined) return { kind: "read-failed" as const };
     return { kind: "read" as const, value: read.source, bytes: read.bytes };
   });
