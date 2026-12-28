@@ -86,6 +86,48 @@ describe("manifest probe", () => {
     expect(methods).toEqual(["GET /mf-manifest.json?token=secret", "HEAD /remoteEntry.js"]);
   });
 
+  it("applies the timeout while the body is still streaming", async () => {
+    const { server, origin } = await serve((_request, response) => {
+      response.writeHead(200, { "content-type": "application/json" });
+      response.write('{"name":');
+    });
+    try {
+      await expect(probeManifest(`${origin}/manifest.json`, { timeoutMs: 100 })).rejects.toThrow(
+        "Probe timed out after 100ms.",
+      );
+    } finally {
+      server.closeAllConnections();
+    }
+  }, 3_000);
+
+  it("joins the remote entry directory and name and keeps an auto public path", async () => {
+    const methods: string[] = [];
+    const { origin } = await serve((request, response) => {
+      methods.push(`${request.method} ${request.url}`);
+      response.end(
+        JSON.stringify({
+          name: "checkout",
+          metaData: {
+            publicPath: "auto",
+            remoteEntry: { path: "static/", name: "remoteEntry.js" },
+          },
+        }),
+      );
+    });
+    const result = await probeManifest(`${origin}/app/mf-manifest.json`, { remoteEntry: true });
+    expect(result.manifest).toMatchObject({
+      publicPath: "auto",
+      remoteEntry: `${origin}/app/static/remoteEntry.js`,
+    });
+    expect(methods).toEqual(["GET /app/mf-manifest.json", "HEAD /app/static/remoteEntry.js"]);
+  });
+
+  it("rejects the unspecified IPv6 address", async () => {
+    await expect(probeManifest("https://[::]/mf-manifest.json")).rejects.toThrow(
+      /private, link-local, metadata, or loopback/,
+    );
+  });
+
   it("rejects unsafe URLs and oversized responses", async () => {
     await expect(probeManifest("http://example.com/mf-manifest.json")).rejects.toThrow(
       "Only HTTPS URLs",

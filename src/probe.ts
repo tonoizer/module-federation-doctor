@@ -18,6 +18,7 @@ RESTRICTED_NETWORKS.addSubnet("127.0.0.0", 8, "ipv4");
 RESTRICTED_NETWORKS.addSubnet("169.254.0.0", 16, "ipv4");
 RESTRICTED_NETWORKS.addSubnet("172.16.0.0", 12, "ipv4");
 RESTRICTED_NETWORKS.addSubnet("192.168.0.0", 16, "ipv4");
+RESTRICTED_NETWORKS.addAddress("::", "ipv6");
 RESTRICTED_NETWORKS.addSubnet("::1", 128, "ipv6");
 RESTRICTED_NETWORKS.addSubnet("fe80::", 10, "ipv6");
 RESTRICTED_NETWORKS.addSubnet("fc00::", 7, "ipv6");
@@ -242,11 +243,17 @@ async function pinnedFetch(
       cleanup();
       reject(error);
     };
-    const onAbort = () => request.destroy(abortError());
+    let received: http.IncomingMessage | undefined;
+    const onAbort = () => {
+      received?.destroy(abortError());
+      request.destroy(abortError());
+    };
     const onResponse = (response: http.IncomingMessage) => {
       if (settled) return;
       settled = true;
-      cleanup();
+      // The timeout also covers the body, so keep listening until it closes.
+      received = response;
+      response.once("close", cleanup);
       const status = response.statusCode ?? 0;
       const bodyless = method.toUpperCase() === "HEAD" || [204, 205, 304].includes(status);
       try {
@@ -406,6 +413,20 @@ function sharedEntries(value: unknown): ManifestContractShared[] {
   );
 }
 
+/**
+ * Join the directory and file name like `simpleJoinRemoteEntry` in
+ * `@module-federation/sdk`. A path that already points at a script is complete.
+ */
+function remoteEntryPath(
+  directory: string | undefined,
+  name: string | undefined,
+): string | undefined {
+  if (!directory || !name) return directory ?? name;
+  const prefix = directory.replace(/\/+$/, "");
+  if (prefix === name || prefix.endsWith(`/${name}`) || /\.[cm]?js$/.test(prefix)) return prefix;
+  return `${prefix}/${name.replace(/^(?:\.?\/)+/, "")}`;
+}
+
 function manifestSummary(value: unknown, manifestUrl: URL) {
   const root = record(value);
   if (!root) throw new ProbeError("Manifest must be a JSON object.");
@@ -414,9 +435,11 @@ function manifestSummary(value: unknown, manifestUrl: URL) {
   const id = string(root.id) ?? string(meta?.id);
   if (!name && !id) throw new ProbeError("Manifest has no federation name or id.");
 
-  const publicPath = string(root.publicPath) ?? string(meta?.publicPath);
+  const declaredPublicPath = string(root.publicPath) ?? string(meta?.publicPath);
+  // `auto` is resolved by the browser at runtime. It is not a URL.
+  const publicPath = declaredPublicPath === "auto" ? undefined : declaredPublicPath;
   const remote = record(root.remoteEntry) ?? record(meta?.remoteEntry);
-  const remotePath = string(remote?.path) ?? string(remote?.name);
+  const remotePath = remoteEntryPath(string(remote?.path), string(remote?.name));
   let remoteEntry: string | undefined;
   if (remotePath) {
     try {
@@ -430,6 +453,7 @@ function manifestSummary(value: unknown, manifestUrl: URL) {
     name,
     id,
     publicPath,
+    publicPathAuto: declaredPublicPath === "auto",
     remoteEntry,
     exposeKeys: exposeKeys(root.exposes),
     sharedEntries: sharedEntries(root.shared),
@@ -496,6 +520,7 @@ export async function loadManifestContract(
       sharedCount: summary.shared,
       ...(summary.name ? { name: summary.name } : {}),
       ...(summary.id ? { id: summary.id } : {}),
+      ...(summary.publicPathAuto ? { publicPath: "auto" } : {}),
       ...(summary.publicPath ? { publicPath: publicUrl(new URL(summary.publicPath, url)) } : {}),
       ...(summary.remoteEntry ? { remoteEntry: publicUrl(new URL(summary.remoteEntry, url)) } : {}),
     };
@@ -527,7 +552,7 @@ export async function loadManifestContract(
     return contract;
   } catch (error) {
     if (error instanceof ProbeError) throw error;
-    if (error instanceof Error && error.name === "AbortError")
+    if (controller.signal.aborted || (error instanceof Error && error.name === "AbortError"))
       throw new ProbeError(`Probe timed out after ${timeoutMs}ms.`);
     throw new ProbeError(error instanceof Error ? error.message : String(error));
   } finally {
