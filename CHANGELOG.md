@@ -8,7 +8,7 @@
 - c06ae09: Report `federation/version-conflict` when a consumer range is unsatisfied even if that project has no installed version, and treat `workspace:` requiredVersion prefixes the same way as project-level shared version checks.
 - da5cfdd: Stop scheduling queued analysis work after a worker fails, while preserving the original error and the order of successful results.
 - 680aaf3: Drop the empty `builds[].capabilities.patternProperties` object from the published project schema. The field already rejected unknown keys through `additionalProperties: false`.
-  
+
   Stop listing an unused `moduleFederation` evidence read on `config/split-chunks-mf-runtime`. The rule judges observed splitChunks facts and does not inspect Module Federation config.
 
 ## 2.0.4
