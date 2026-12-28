@@ -1,6 +1,6 @@
 import { spawn } from "node:child_process";
 import { existsSync } from "node:fs";
-import { chmod, copyFile, cp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { chmod, copyFile, cp, mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -75,21 +75,23 @@ export async function createWorkspace({ repo, base, tooling, root, testCase }) {
   }
   const systemPromptFile = path.join(staging, "evals/agents/system-prompt.md");
   const systemPrompt = existsSync(systemPromptFile)
-    ? (await readFile(systemPromptFile, "utf8")).replaceAll(/<!--[\s\S]*?-->/g, "").trim()
+    ? (await readFile(systemPromptFile, "utf8")).split("-->").at(-1).trim()
     : "";
   if (tooling !== "worktree") {
     await must("git", ["worktree", "remove", "--force", staging], { cwd: repo });
   }
   await rm(path.join(dir, "evals"), { recursive: true, force: true });
   // Skills name fixed /tmp paths; parallel runs must not share them.
-  await run(
-    "bash",
-    [
-      "-c",
-      `grep -rlI '/tmp/mfdoctor-' .cursor .claude 2>/dev/null | xargs -r sed -i.bak 's#/tmp/mfdoctor-#${root}/tmp/mfdoctor-#g'; find .cursor .claude -name '*.bak' -delete`,
-    ],
-    { cwd: dir },
-  );
+  for (const skills of [".cursor/skills", ".claude/skills"]) {
+    const skillsDir = path.join(dir, skills);
+    if (!existsSync(skillsDir)) continue;
+    for (const file of await readdir(skillsDir, { recursive: true, withFileTypes: true })) {
+      if (!file.isFile() || !/\.(md|sh)$/.test(file.name)) continue;
+      const target = path.join(file.parentPath, file.name);
+      const text = await readFile(target, "utf8");
+      await writeFile(target, text.replaceAll("/tmp/mfdoctor-", `${root}/tmp/mfdoctor-`));
+    }
+  }
 
   await must("pnpm", ["install", "--frozen-lockfile", "--prefer-offline"], { cwd: dir });
   await git("config", "user.name", "eval");
