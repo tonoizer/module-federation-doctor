@@ -8,7 +8,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
-import { createWorkspace, run } from "./lib/workspace.mjs";
+import { createWorkspace, runShell } from "./lib/workspace.mjs";
 import { readTranscript } from "./lib/transcript.mjs";
 import { gradingTools } from "./lib/grading.mjs";
 import { judge } from "./lib/judge.mjs";
@@ -116,7 +116,7 @@ async function grade(testCase, workspace, transcript) {
     ...workspace,
     ...(await gradingTools(workspace)),
     ...transcript,
-    sh: (command, extra) => run("bash", ["-c", command], { cwd: workspace.dir, ...extra }),
+    sh: (command, extra) => runShell(command, { cwd: workspace.dir, ...extra }),
     judge: (question) => judge(question, transcript, options),
   };
   const checks = await testCase.grade(context);
