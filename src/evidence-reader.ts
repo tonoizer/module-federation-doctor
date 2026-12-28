@@ -1,7 +1,8 @@
 import fs from "node:fs/promises";
 import nodePath from "node:path";
-import Ajv2020 from "ajv/dist/2020.js";
+import { createRequire } from "node:module";
 import type { ErrorObject } from "ajv";
+import type Ajv2020 from "ajv/dist/2020.js";
 import evidenceSchema from "../schemas/evidence.schema.json";
 import projectSchema from "../schemas/project.schema.json";
 import reportSchema from "../schemas/report.schema.json";
@@ -29,20 +30,17 @@ import {
   reserveEvidenceBudget,
 } from "./evidence-budget.js";
 import type { DoctorFinding, DoctorReport, ProjectFacts } from "./types.js";
+import { EvidenceReaderError } from "./errors.js";
+import type { EvidenceDocumentKind, EvidenceReaderFailureCode } from "./errors.js";
 import { buildFederationModel } from "./federation-model.js";
 import { escapeJsonPointerSegment, fingerprint } from "./utils.js";
 
-export type EvidenceDocumentKind = "project-facts" | "doctor-report" | "evidence-graph";
-export type EvidenceReaderFailureCode =
-  | "malformed-json"
-  | "not-found"
-  | "permission-denied"
-  | "read-failed"
-  | "wrong-document-kind"
-  | "schema-invalid"
-  | "unsupported-version"
-  | "integrity-invalid"
-  | "budget-exceeded";
+export { EvidenceReaderError } from "./errors.js";
+export type {
+  EvidenceDocumentKind,
+  EvidenceReaderErrorDetails,
+  EvidenceReaderFailureCode,
+} from "./errors.js";
 
 export interface EvidenceReaderOptions {
   fileLabel?: string;
@@ -57,37 +55,6 @@ export interface EvidenceProjectionOptions {
   analysisBudget?: AnalysisBudgetTracker;
   /** Convenience form for one projection. */
   analysisBudgets?: AnalysisBudgetOptions;
-}
-
-export interface EvidenceReaderErrorDetails {
-  fileLabel?: string;
-  detectedDocumentKind: EvidenceDocumentKind | "unknown";
-  sourceVersion?: number | string;
-  failureCode: EvidenceReaderFailureCode;
-  pointer: string;
-  report?: AnalysisBudgetReport;
-}
-
-export class EvidenceReaderError extends Error {
-  readonly details: EvidenceReaderErrorDetails;
-  readonly fileLabel: string | undefined;
-  readonly detectedDocumentKind: EvidenceDocumentKind | "unknown";
-  readonly sourceVersion: number | string | undefined;
-  readonly failureCode: EvidenceReaderFailureCode;
-  readonly pointer: string;
-  readonly report: AnalysisBudgetReport | undefined;
-
-  constructor(details: EvidenceReaderErrorDetails, message: string) {
-    super(message);
-    this.name = "EvidenceReaderError";
-    this.details = details;
-    this.fileLabel = details.fileLabel;
-    this.detectedDocumentKind = details.detectedDocumentKind;
-    this.sourceVersion = details.sourceVersion;
-    this.failureCode = details.failureCode;
-    this.pointer = details.pointer;
-    this.report = details.report;
-  }
 }
 
 /** A v2 graph did not contain enough legacy data to build a v1 product. */
@@ -204,10 +171,32 @@ export async function readEvidenceFile(
 type JsonRecord = Record<string, unknown>;
 type Validator = ((value: unknown) => boolean) & { errors?: ErrorObject[] | null };
 
-const ajv = new Ajv2020({ allErrors: true, strict: true, strictRequired: false });
-const validateProject = ajv.compile(projectSchema) as Validator;
-const validateReport = ajv.compile(reportSchema) as Validator;
-const validateEvidence = ajv.compile(evidenceSchema) as Validator;
+/**
+ * Loading Ajv and compiling the schemas takes longer than a small `check`, and
+ * most commands never read an evidence document. Load and compile on first use.
+ */
+let ajv: Ajv2020 | undefined;
+const validators = new Map<EvidenceDocumentKind, Validator>();
+
+function validatorFor(kind: EvidenceDocumentKind): Validator {
+  const existing = validators.get(kind);
+  if (existing) return existing;
+  if (!ajv) {
+    const { Ajv2020: AjvClass } = createRequire(import.meta.url)(
+      "ajv/dist/2020.js",
+    ) as typeof import("ajv/dist/2020.js");
+    ajv = new AjvClass({ allErrors: true, strict: true, strictRequired: false });
+  }
+  const schema =
+    kind === "project-facts"
+      ? projectSchema
+      : kind === "doctor-report"
+        ? reportSchema
+        : evidenceSchema;
+  const validator = ajv.compile(schema) as Validator;
+  validators.set(kind, validator);
+  return validator;
+}
 
 function isRecord(value: unknown): value is JsonRecord {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -387,12 +376,7 @@ function validateOrThrow(
       "Unsupported future document version",
     );
 
-  const validator =
-    kind === "project-facts"
-      ? validateProject
-      : kind === "doctor-report"
-        ? validateReport
-        : validateEvidence;
+  const validator = validatorFor(kind);
   if (validator(value)) return;
   const error = validator.errors?.[0];
   throwReader(
