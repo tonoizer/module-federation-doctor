@@ -816,7 +816,7 @@ describe("CLI arguments", () => {
     });
     const unknown = await captureStderr(() => main(["rules", "not/a-rule"]));
     expect(unknown.code).toBe(2);
-    expect(unknown.text).toMatch(/not\/a-rule|unknown rule/i);
+    expect(unknown.text).toContain("error: rule-not-found");
   });
 
   it("reports inventory adapters as supportedBundlers from mfdoctor rules", async () => {

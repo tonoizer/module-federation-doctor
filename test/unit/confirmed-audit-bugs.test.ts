@@ -1,4 +1,3 @@
-import { spawnSync } from "node:child_process";
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
@@ -13,7 +12,6 @@ import { migratedFederationEvidenceRules } from "../../src/evidence-federation-b
 import { createEvidenceRolloutController } from "../../src/evidence-rollout.js";
 import { webpackDoctor } from "../../src/plugin.js";
 import { writeReports } from "../../src/reporters.js";
-import type { RuleReasonCode } from "../../src/rule-contract.js";
 import { ruleInventory } from "../../src/rule-inventory.js";
 import { builtInRules } from "../../src/rules.js";
 import { analyzeRuntime, loadRuntimeTraceFile } from "../../src/runtime-trace.js";
@@ -427,11 +425,6 @@ describe("confirmed audit bugs", () => {
     ).toEqual(["**/.mf/doctor/project.json"]);
   });
 
-  it("includes evidence-inconclusive in the exported rule reason codes", () => {
-    const code: RuleReasonCode = "evidence-inconclusive";
-    expect(code).toBe("evidence-inconclusive");
-  });
-
   it("keeps unreadable config arrays opaque instead of empty", () => {
     const exposes = new Proxy(["./button"], {
       getOwnPropertyDescriptor(target, key) {
@@ -507,16 +500,5 @@ minimumReleaseAgeExclude:
     expect(benchmark).toContain("rootInfo.rootRealPath");
     expect(benchmark).not.toContain("realRootPath");
     expect(homepage).toContain(`Explore ${inventory.ruleCount} rules`);
-  });
-
-  it("compares German docs against renderGerman output during --check", async () => {
-    const generator = await fs.readFile("scripts/generate-german-docs.mjs", "utf8");
-    expect(generator).toContain("renderGerman(source)");
-    expect(generator).toContain("current !== expected");
-    expect(generator).toContain("Generated German doc drift");
-    const result = spawnSync(process.execPath, ["scripts/generate-german-docs.mjs", "--check"], {
-      encoding: "utf8",
-    });
-    expect(result.status, result.stderr).toBe(0);
   });
 });

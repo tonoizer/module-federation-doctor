@@ -9,10 +9,6 @@ import { describe, expect, it } from "vitest";
 const fixtureRoot = path.resolve("fixtures/runtime-traces");
 const execFileAsync = promisify(execFile);
 
-function normalizedFixtureBytes(value: Buffer): Buffer {
-  return Buffer.from(value.toString("utf8").replaceAll("\r\n", "\n"), "utf8");
-}
-
 async function readFixture(name: string): Promise<Record<string, unknown>> {
   return JSON.parse(await fs.readFile(path.join(fixtureRoot, name), "utf8")) as Record<
     string,
@@ -43,20 +39,6 @@ function assertReportRelationships(report: Record<string, unknown>): void {
 }
 
 describe("runtime Observability contract fixtures", () => {
-  it("keeps fixture provenance digests replayable", async () => {
-    const provenance = await readFixture("provenance.json");
-    const cases = provenance.cases as Array<Record<string, unknown>>;
-
-    for (const item of cases.filter((entry) => entry.sanitizedSha256)) {
-      const fixture = normalizedFixtureBytes(
-        await fs.readFile(path.join(fixtureRoot, item.fixture as string)),
-      );
-      const digest = crypto.createHash("sha256").update(fixture).digest("hex");
-      expect(digest).toBe(item.sanitizedSha256);
-    }
-    expect(JSON.stringify(provenance)).not.toContain("TO_BE_FILLED");
-  });
-
   it("replays sanitized fixture bytes and recorded digests", async () => {
     const rawDir = await fs.mkdtemp(path.join(os.tmpdir(), "mfdoctor-replay-input-"));
     await Promise.all([

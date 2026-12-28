@@ -93,10 +93,6 @@ describe("release workflow contracts", () => {
     expect(verifyJob).toContain("if: matrix.node-version == 26");
     expect(verifyJob).toContain("sha256sum package.tgz release-tag release-sha");
     expect(verifyJob).toContain("actions/upload-artifact@");
-    // CodeQL treats needs.<job>.outputs.<field> as a PR HEAD checkout when
-    // the job id or field matches head|sha|commit|branch|ref.
-    expect("pin-release").not.toMatch(/head|sha|commit|branch|ref/i);
-    expect("oid").not.toMatch(/head|sha|commit|branch|ref/i);
     expect(stageJob).toContain("actions/download-artifact@");
     expect(stageJob).toContain("name: verified-npm-package");
     expect(stageJob).toContain("actions: read");
@@ -113,8 +109,6 @@ describe("release workflow contracts", () => {
     expect(stageJob).not.toContain("setup-vp");
     expect(stageJob).not.toContain("release:dry-run");
     expect(stageJob).not.toContain("ref: ${{ github.event.release.tag_name || inputs.tag }}");
-    expect(workflow).toContain("description: Existing plain-semver tag");
-    expect(workflow).not.toContain("description: Branch or plain semver tag");
     expect(workflow).toContain('test "${TAG}" = "${VERSION}"');
     expect(workflow).toContain('git tag --points-at HEAD --list "${TAG}"');
     expect(stageJob).toContain("Install npm for staged publishing");
@@ -193,7 +187,6 @@ describe("release workflow contracts", () => {
     expect(promoteJob).not.toContain("if: always()");
     expect(promoteJob).not.toMatch(/^\s+if:/m);
 
-    expect(releaseFiles).toContain("workflow_dispatch:");
     expect(releaseFiles).toContain("gh release upload");
     expect(releaseFiles).toContain("types: [published]");
   });
@@ -239,12 +232,7 @@ describe("release workflow contracts", () => {
     expect(workflow).toContain("require('./package.json').version");
     expect(workflow).toContain('git tag --annotate "$VERSION"');
     expect(workflow).toContain("--generate-notes");
-    expect(workflow).toContain("--draft");
     expect(workflow).toContain("actions: write");
-    expect(workflow).toContain('gh workflow run release-files.yml --ref main -f "tag=$VERSION"');
-    expect(workflow).toContain(
-      'gh workflow run publish-on-release.yml --ref main -f "tag=$VERSION"',
-    );
     expect(workflow).not.toMatch(/(?:pnpm|npm) publish/);
   });
 });

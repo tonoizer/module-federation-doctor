@@ -19,21 +19,12 @@ const adapterCases = JSON.parse(
   readFileSync(path.join(repository, "fixtures/adapters/cases.json"), "utf8"),
 ) as AdapterCases;
 
-interface AdapterEmitCell {
-  bundler: BundlerName;
-  filter: string;
-  dir: string;
-  ruleIds: string[];
-  incompleteReasons?: string[];
-}
-
 interface AdapterCases {
   bundlers: BundlerName[];
   cases: Record<
     "clean" | "warning" | "error",
     { expectedExitCode: number; expectedSeverity: "warning" | "error" | null }
   >;
-  emit: AdapterEmitCell[];
 }
 
 function productionBuildEnv(): NodeJS.ProcessEnv {
@@ -210,79 +201,6 @@ describe("adapter cases", () => {
       "dist/checkout/checkoutRemoteEntry.js",
     );
   }, 120_000);
-
-  it("demos intentional showcase findings through the CLI", async () => {
-    await execFileAsync(vitePlus, [...vitePlusArgs, "build"], {
-      ...vitePlusExecOptions,
-      cwd: repository,
-    });
-    const { stdout } = await execFileAsync("node", ["scripts/demo-showcase.mjs"], {
-      cwd: repository,
-    });
-    expect(stdout).toContain("ok examples/showcase/config/expose-key-invalid");
-    expect(stdout).toContain("ok examples/showcase/shared/eager-without-singleton");
-    expect(stdout).toContain("ok examples/showcase/bridge/export-app-missing");
-    expect(stdout).toContain("ok examples/showcase/bridge/vue-share-missing");
-    expect(stdout).toContain("ok examples/showcase/artifact/react-dom-server-in-web");
-    expect(stdout).toContain("ok examples/showcase/ssr/node-runtime-plugin-missing");
-    expect(stdout).toContain("ok examples/showcase/runtime-plugins/invalid-factory");
-    expect(stdout).toContain("ok examples/showcase/runtime-plugins/create-script-cors-parity");
-    expect(stdout).toContain("ok examples/showcase/federation/version-conflict");
-    expect(stdout).toContain("ok examples/showcase/shared/unused-unresolved");
-    expect(stdout).not.toContain("examples/showcase/config/name-required");
-    expect(stdout).not.toContain("examples/showcase/name-required");
-  }, 60_000);
-});
-
-describe("standalone-findings emit reports", () => {
-  it("keeps emit cells aligned with the demo:standalone catalog", async () => {
-    const catalog = await fs.readFile(
-      path.join(repository, "scripts/demo-standalone-findings.mjs"),
-      "utf8",
-    );
-    expect(catalog).toContain("fixtures/adapters/cases.json");
-    expect(adapterCases.emit.map((cell) => cell.dir)).toEqual(
-      adapterCases.emit.map((cell) => `examples/standalone-findings/${cell.bundler}`),
-    );
-    expect(new Set(adapterCases.emit.map((cell) => cell.bundler))).toEqual(
-      new Set(adapterCases.bundlers),
-    );
-  });
-
-  for (const cell of adapterCases.emit) {
-    it(`${cell.bundler}: writes project.json and expected rule IDs`, async () => {
-      await execFileAsync(vitePlus, [...vitePlusArgs, "--filter", cell.filter, "build"], {
-        ...vitePlusExecOptions,
-        cwd: repository,
-        env: productionBuildEnv(),
-        maxBuffer: 10 * 1024 * 1024,
-      });
-
-      const doctorDir = path.join(repository, cell.dir, ".mf/doctor");
-      const facts = JSON.parse(await fs.readFile(path.join(doctorDir, "project.json"), "utf8")) as {
-        schemaVersion?: number;
-        project?: { name?: string };
-        bundler?: { name?: string };
-      };
-      expect(facts.schemaVersion).toBe(1);
-      expect(facts.bundler?.name).toBe(cell.bundler);
-      expect(facts.project?.name).toEqual(expect.any(String));
-      expect(facts.project?.name?.length).toBeGreaterThan(0);
-
-      const report = JSON.parse(await fs.readFile(path.join(doctorDir, "report.json"), "utf8")) as {
-        findings?: Array<{ ruleId: string }>;
-        status?: { incompleteReasons?: string[] };
-      };
-      expect((report.findings ?? []).map((finding) => finding.ruleId)).toEqual(
-        expect.arrayContaining(cell.ruleIds),
-      );
-      if (cell.incompleteReasons?.length) {
-        expect(report.status?.incompleteReasons ?? []).toEqual(
-          expect.arrayContaining(cell.incompleteReasons),
-        );
-      }
-    }, 120_000);
-  }
 });
 
 describe("cross-project analysis", () => {

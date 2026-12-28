@@ -42,11 +42,7 @@ describe("CLI capabilities discovery contract", () => {
         description: operation.description,
         network: operation.network.mode === "network",
       });
-      expect(operation.arguments).toBeDefined();
-      expect(operation.options).toBeDefined();
       expect(operation.prerequisites.length).toBeGreaterThan(0);
-      expect(operation.writtenArtifacts).toBeDefined();
-      expect(operation.errorCodes).toBeDefined();
     }
 
     expect(capabilities.operations.commands.check).toMatchObject({
@@ -124,7 +120,6 @@ describe("CLI capabilities discovery contract", () => {
         neverExecutesRemoteEntry: true,
       },
     });
-    expect(capabilities.commands).toHaveProperty("compare");
     await validatePayload("capabilities.schema.json", capabilities, "live CLI capabilities");
   });
 

@@ -223,10 +223,6 @@ runRequired("compatibility matrix contract", process.execPath, [
   "scripts/verify-compatibility-matrix.mjs",
 ]);
 
-runRequired("standalone findings catalog", "node", ["scripts/demo-standalone-findings.mjs"]);
-runRequired("CLI showcase catalog", "node", ["scripts/demo-showcase.mjs"]);
-runRequired("cross-app negative gate", "node", ["scripts/demo-mixed-issues.mjs"]);
-
 const greenProjects = [
   "examples/mixed-federation/host-vite/.mf/doctor/project.json",
   "examples/mixed-federation/remote-rspack/.mf/doctor/project.json",

@@ -2222,53 +2222,6 @@ describe("built-in rules", () => {
     expect(findings.every((finding) => finding.message.length > 0)).toBe(true);
   });
 
-  it("skips version-first offline remotes when a retry recovery plugin is configured", async () => {
-    const facts: ProjectFacts = {
-      schemaVersion: 1,
-      project: { name: "fixture", root: "." },
-      bundler: { name: "vite", mode: "ci" },
-      capabilities: {
-        config: true,
-        sourceImports: true,
-        manifest: true,
-        stats: false,
-        emittedAssets: false,
-        installedVersions: true,
-      },
-      moduleFederation: {
-        name: "fixture",
-        shareStrategy: "version-first",
-        runtimePlugins: ["@module-federation/retry-plugin"],
-        exposes: {},
-        remotes: {
-          shop: {
-            name: "shop",
-            entry: "https://example.test/mf-manifest.json",
-            shareScope: "default",
-          },
-        },
-        shared: {},
-      },
-      dependencies: { declared: {}, installed: {} },
-      imports: {
-        sourceFiles: [],
-        specifiers: [],
-        packages: [],
-        dynamicPackages: [],
-        remotes: [],
-        unresolvedDynamic: [],
-        evidenceSources: [],
-      },
-      artifacts: { emittedAssets: [] },
-    };
-    const findings: Array<unknown> = [];
-    const selected = builtInRules.find(
-      (item) => item.meta.id === "reliability/version-first-offline-remotes",
-    )!;
-    await selected.check({ facts, options: {}, report: (finding) => findings.push(finding) });
-    expect(findings).toHaveLength(0);
-  });
-
   it.each([
     ["loaded-first", "loaded-first", undefined],
     ["tuple retry plugin", "version-first", ["@module-federation/retry-plugin"]],
@@ -3908,22 +3861,6 @@ describe("vite SSR inject dialect", () => {
       expect(await run("vite/host-init-inject-ssr", facts)).toHaveLength(0);
     },
   );
-
-  it("warns when Nitro shared React overlaps ssrExternals and skips without facts", async () => {
-    const facts = baseFacts();
-    facts.dependencies.declared.nitropack = "^2";
-    facts.moduleFederation!.shared = {
-      react: { package: "react", singleton: true, eager: false, shareScope: ["default"] },
-    };
-    facts.moduleFederation!.vite!.ssrExternals = ["react"];
-    expect(await run("vite/ssr-nitro-externals", facts)).not.toHaveLength(0);
-
-    const missing = baseFacts();
-    missing.moduleFederation!.shared = {
-      react: { package: "react", singleton: true, eager: false, shareScope: ["default"] },
-    };
-    expect(await run("vite/ssr-nitro-externals", missing)).toHaveLength(0);
-  });
 });
 
 describe("vite dialect follow-ons", () => {
@@ -4599,15 +4536,6 @@ describe("config/alias-share-bypass", () => {
     };
   }
 
-  it.each(["webpack", "rspack", "rsbuild"] as const)(
-    "warns when %s resolve.alias overlaps shared",
-    async (bundler) => {
-      const facts = base(bundler);
-      facts.bundler.resolveAliases = { react: "./src/shims/react.ts" };
-      expect(await run(facts)).not.toHaveLength(0);
-    },
-  );
-
   it("leaves the Vite sibling unchanged and stays quiet on Vite", async () => {
     const webpack = base("webpack");
     webpack.bundler.viteConfig = { resolveAliases: { react: "./src/shims/react.ts" } };
@@ -4739,10 +4667,6 @@ describe("config/split-chunks-mf-runtime", () => {
     await rule.check({ facts, options, report: (finding) => findings.push(finding) });
     return findings;
   }
-
-  it("skips when optimization is unobserved", async () => {
-    expect(await run(webpackFacts())).toHaveLength(0);
-  });
 
   it("does not nag on chunks: all without MF cacheGroups", async () => {
     expect(

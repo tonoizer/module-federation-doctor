@@ -213,6 +213,7 @@
     "demo:showcase": "vp run --filter . build && node scripts/demo-showcase.mjs",
     "demo:mixed-issues": "vp run --filter . build && node scripts/demo-mixed-issues.mjs",
     "demo:standalone": "vp run --filter . build && node scripts/demo-standalone-findings.mjs",
+    "test:demos": "node scripts/demo-showcase.mjs && node scripts/demo-standalone-findings.mjs && node scripts/demo-mixed-issues.mjs",
     "demo:nested": "vp run --filter . build && node scripts/demo-nested.mjs",
     "demo:examples": "vp run --filter @mfdoctor-example/demos demo",
     "docs:dev": "vp run --filter @tonoizer/mfdoctor-docs dev",
@@ -226,7 +227,7 @@
     "inventory:check": "vp run --filter . build && node scripts/generate-rule-inventory.mjs --check",
     "knip": "vp exec knip --preprocessor ./scripts/knip-index-export-allowlist.mjs",
     "benchmark:analysis": "vp run --filter . build && node scripts/benchmark-analysis-cost.mjs",
-    "check": "vp run --filter . fmt:check && vp run --filter . lint && vp run --filter . knip && vp run --filter . changeset:check && vp run --filter . policy:check && vp run --filter . build && vp run --filter . typecheck && vp run --filter . test:unit && vp run --filter . test:integration && vp run --filter . inventory:check && vp run --filter . demo:showcase && vp run --filter . test:e2e && vp run --filter . docs:build && vp run --filter . pack:check",
+    "check": "vp run --filter . fmt:check && vp run --filter . lint && vp run --filter . knip && vp run --filter . changeset:check && vp run --filter . policy:check && vp run --filter . build && vp run --filter . typecheck && vp run --filter . test:unit && vp run --filter . test:integration && vp run --filter . inventory:check && vp run --filter . test:demos && vp run --filter . test:e2e && vp run --filter . docs:build && vp run --filter . pack:check",
     "changeset": "changeset",
     "version": "changeset version",
     "release:dry-run": "vp run --filter . pack:check && npm publish --dry-run --provenance --access public"

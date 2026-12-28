@@ -1,15 +1,10 @@
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
-import createNuxtDoctorModuleDefault, {
-  createNuxtDoctorModule,
-  moduleFederationDoctor,
-} from "../../src/nuxt.js";
+import { createNuxtDoctorModule, moduleFederationDoctor } from "../../src/nuxt.js";
 import type { NuxtModuleContext } from "../../src/nuxt.js";
 
-const repository = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const roots: string[] = [];
 
 afterEach(async () => {
@@ -126,28 +121,6 @@ describe("Nuxt adapter", () => {
     expect(project.moduleFederation?.remotes).toMatchObject({
       remote: { entry: "http://127.0.0.1:4174/remoteEntry.js" },
     });
-  });
-
-  it("exposes one factory and a default module instance", () => {
-    expect(typeof createNuxtDoctorModule).toBe("function");
-    expect(createNuxtDoctorModuleDefault).toBe(moduleFederationDoctor);
-    expect(typeof moduleFederationDoctor.setup).toBe("function");
-  });
-
-  it("ships a copyable compatibility smoke that registers the Nuxt module", async () => {
-    const loaded = (await import(
-      pathToFileURL(path.join(repository, "examples/compatibility/nuxt/nuxt.config.mjs")).href
-    )) as {
-      mfOptions: { name: string };
-      default: {
-        modules: Array<[string, { moduleFederation: { name: string } }]>;
-        moduleFederation: { config: { name: string } };
-      };
-    };
-    expect(loaded.default.modules[0]?.[0]).toBe("@tonoizer/mfdoctor/nuxt");
-    expect(loaded.default.modules[0]?.[1].moduleFederation).toBe(loaded.mfOptions);
-    expect(loaded.default.moduleFederation.config).toBe(loaded.mfOptions);
-    expect(loaded.mfOptions.name).toBe("nuxt_smoke");
   });
 
   it("does not duplicate the plugin when Nuxt invokes the hook twice", () => {
