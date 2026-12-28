@@ -5,9 +5,27 @@ description: Add mfdoctor to Vite, Vite Plus, Nuxt, Rspack, Rsbuild, Webpack, or
 
 # Bundler integrations
 
-Choose the adapter owned by the build tool. In every example, the same
-`mfOptions` object goes to Module Federation and mfdoctor. Register mfdoctor after
-the federation plugin so it can inspect the completed output.
+Choose the adapter owned by the build tool. Register mfdoctor after the federation
+plugin so it can inspect the completed output.
+
+## Options are read from your build
+
+Every adapter reads the Module Federation options from the federation plugin that
+is already registered, so `federationDoctor()` without arguments is enough. Pass
+`moduleFederation: mfOptions`, as the examples below do, when you want the report
+to use exactly the object you wrote. An explicit option always wins.
+
+With `@module-federation/vite`, the adapter reads options that upstream has
+already normalized. A value that equals an upstream default, such as
+`shareStrategy: "version-first"`, is then treated as omitted.
+
+## Watch mode and dev servers
+
+In watch mode a policy failure is reported as an error, and the watcher keeps
+running so the next edit can fix it. A rebuild with unchanged findings prints one
+line instead of the whole report. Report files are always updated.
+
+## Adapters
 
 - **Vite, Rolldown-integrated Vite, or Vite Plus:** `@tonoizer/mfdoctor/vite`
   (Rolldown / Vite Plus: **partial**)
@@ -65,6 +83,9 @@ export default defineNuxtConfig({
 ```
 
 mfdoctor uses Nuxt's public `vite:extendConfig` hook for client and SSR builds.
+With `builder: "rspack"` it uses `rspack:config` and analyzes the client build of
+`nuxt build`. The Rspack dev server is not analyzed, because it keeps its output
+in memory.
 The official Nuxt module still owns Module Federation. If that integration
 already exposes `nuxt.options.moduleFederation.config`, you may omit mfdoctor's
 explicit `moduleFederation` option.

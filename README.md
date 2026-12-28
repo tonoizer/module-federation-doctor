@@ -65,6 +65,9 @@ import { federationDoctor } from "@tonoizer/mfdoctor/vite";
 plugins: [federation(mfOptions), federationDoctor({ moduleFederation: mfOptions })];
 ```
 
+Every adapter also reads the options from the registered federation plugin, so
+`federationDoctor()` without arguments works too. Explicit options win.
+
 **Nuxt 3/4** (**partial**, public `vite:extendConfig` adapter; limited CI evidence)
 
 ```ts
@@ -76,8 +79,9 @@ export default defineNuxtConfig({
 ```
 
 The official Nuxt Module Federation module still owns federation. The
-mfdoctor module observes both client and SSR Vite builds without owning the
-federation plugin or duplicating its configuration.
+mfdoctor module observes both client and SSR Vite builds, or the client build of
+`builder: "rspack"`, without owning the federation plugin or duplicating its
+configuration.
 
 **Multiple Module Federation instances**
 

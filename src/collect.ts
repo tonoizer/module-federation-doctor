@@ -1451,6 +1451,31 @@ export function sumAssetSizes(
   return found > 0 ? total : undefined;
 }
 
+/**
+ * Add the names that a custom `manifest.fileName` produces. Upstream derives the
+ * stats name from it: core appends `-stats` (`getManifestFileName` in
+ * `packages/sdk`), and the Vite plugin does too, except that `mf-manifest`
+ * becomes `mf-stats`.
+ */
+function withConfiguredArtifactNames(
+  names: ResolvedDoctorOptions["artifactNames"],
+  manifests: unknown[],
+): ResolvedDoctorOptions["artifactNames"] {
+  const manifest = new Set(names.manifest);
+  const stats = new Set(names.stats);
+  for (const value of manifests) {
+    if (!value || typeof value !== "object") continue;
+    const { fileName } = value as { fileName?: unknown };
+    if (typeof fileName !== "string") continue;
+    const base = path.posix.basename(normalizePath(fileName)).replace(/\.json$/, "");
+    if (!base || base === "..") continue;
+    manifest.add(`${base}.json`);
+    stats.add(`${base}-stats.json`);
+    if (base === "mf-manifest") stats.add("mf-stats.json");
+  }
+  return { manifest: [...manifest], stats: [...stats] };
+}
+
 async function collectArtifacts(
   root: string,
   names: ResolvedDoctorOptions["artifactNames"],
@@ -2191,7 +2216,10 @@ export async function collectProjectAnalysis(
   const cacheIdentity = createAnalysisCacheIdentity(options);
   const artifacts = await collectArtifacts(
     options.root,
-    options.artifactNames,
+    withConfiguredArtifactNames(
+      options.artifactNames,
+      descriptors.map((descriptor) => descriptor.config.manifest),
+    ),
     boundedRoots,
     tracker,
     options.analysisCache,

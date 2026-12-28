@@ -3,7 +3,11 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import fg from "fast-glob";
 import { extractPublicExternals } from "./bundler-externals.js";
-import { analyzeBuild } from "./engine.js";
+import {
+  declaredRsbuildFederationConfig,
+  declaredViteFederationConfig,
+} from "./declared-federation-config.js";
+import { analyzeBuild, type TerminalSession } from "./engine.js";
 import type { BuildDiagnostics } from "./collect.js";
 import type {
   AnalysisResult,
@@ -25,21 +29,15 @@ import {
 import { incompleteReasonRemediations } from "./run-status.js";
 import { extractCompilerSplitChunksFacts, extractRsbuildSplitChunksFacts } from "./split-chunks.js";
 
-/**
- * Fail only after every finding has already been collected and reported.
- * The thrown message lists the full finding set so CI never only shows the first error.
- */
-export function failAfterCollect(result: AnalysisResult): void {
-  if (result.exitCode === 0) return;
+function policyFailureMessage(result: AnalysisResult): string | undefined {
+  if (result.exitCode === 0) return undefined;
   if (result.exitCode === 2) {
     const remediations = incompleteReasonRemediations(result.report.status?.incompleteReasons);
     const reasonText =
       remediations.length > 0
         ? ` Incomplete reasons: ${remediations.map((item) => `${item.code} (${item.fix})`).join("; ")}.`
         : "";
-    throw new Error(
-      `mfdoctor could not complete analysis.${reasonText} Inspect \`.mf/doctor/report.json\` status.incompleteReasons and \`doctor/partial-analysis\`. Rebuild with a mfdoctor adapter so \`.mf/doctor/project.json\` exists, then rerun. Incomplete analysis is not a pass.`,
-    );
+    return `mfdoctor could not complete analysis.${reasonText} Inspect \`.mf/doctor/report.json\` status.incompleteReasons and \`doctor/partial-analysis\`. Rebuild with a mfdoctor adapter so \`.mf/doctor/project.json\` exists, then rerun. Incomplete analysis is not a pass.`;
   }
   const { errors, warnings, info } = result.report.summary;
   const target =
@@ -51,9 +49,25 @@ export function failAfterCollect(result: AnalysisResult): void {
   const prompt = target
     ? ` Run \`mfdoctor prompt --finding ${target} .mf/doctor/report.json\` for a copy-paste repair prompt.`
     : " Run `mfdoctor prompt .mf/doctor/report.json` for copy-paste repair prompts.";
-  throw new Error(
-    `mfdoctor policy failed (${errors} error(s), ${warnings} warning(s), ${info} info). See .mf/doctor/report.json.${prompt}\n${details}`,
-  );
+  return `mfdoctor policy failed (${errors} error(s), ${warnings} warning(s), ${info} info). See .mf/doctor/report.json.${prompt}\n${details}`;
+}
+
+/**
+ * Fail only after every finding has already been collected and reported.
+ * The thrown message lists the full finding set so CI never only shows the first error.
+ */
+export function failAfterCollect(result: AnalysisResult): void {
+  const message = policyFailureMessage(result);
+  if (message) throw new Error(message);
+}
+
+/** Watch builds stay alive after a policy failure, so the next edit can fix it. */
+function reportWatchFailure(
+  result: AnalysisResult,
+  log: (message: string) => void = console.error,
+): void {
+  const message = policyFailureMessage(result);
+  if (message) log(message);
 }
 
 type CompilationLike = {
@@ -67,6 +81,8 @@ type CompilationLike = {
 export type CompilerLike = {
   context: string;
   name?: string;
+  /** Public webpack / Rspack flag: true for `watch` and dev-server compilers. */
+  watchMode?: boolean;
   hooks: {
     afterEmit: {
       tapPromise: (name: string, fn: (compilation: CompilationLike) => Promise<void>) => void;
@@ -191,7 +207,7 @@ export function collectViteModuleFederationPluginInstances(
     const name = moduleFederationPluginName(plugin);
     if (!name || !isViteFamilyFederationPluginName(name)) return [];
     const config = publicPluginConfig(plugin);
-    return config ? [{ config, pluginName: name }] : [];
+    return config ? [{ config: declaredViteFederationConfig(config), pluginName: name }] : [];
   });
 }
 
@@ -337,7 +353,11 @@ type RsbuildExternalsObserver = (config: { externals?: unknown }) => { externals
 
 type RsbuildPluginApiLike = {
   context: { rootPath: string };
-  onAfterBuild: (fn: (args: { stats?: RsbuildStatsLike | null }) => Promise<void> | void) => void;
+  onAfterBuild: (
+    fn: (args: { stats?: RsbuildStatsLike | null; isWatch?: boolean }) => Promise<void> | void,
+  ) => void;
+  onAfterCreateCompiler?: (fn: (args: { compiler?: unknown }) => void) => void;
+  useExposed?: (id: string) => unknown;
   onBeforeCreateCompiler?: (
     fn: (args: { bundlerConfigs?: Array<{ resolve?: { alias?: unknown } }> }) => void,
   ) => void;
@@ -395,6 +415,39 @@ function applyViteFamilyPluginDiagnostics(
     );
   }
   return diagnostics;
+}
+
+/** Read federation plugins from the created Rspack compiler, for example `tools.rspack` ones. */
+function collectRsbuildCompilerInstances(compiler: unknown): ModuleFederationInstanceInput[] {
+  if (!compiler || typeof compiler !== "object") return [];
+  const children = (compiler as { compilers?: unknown }).compilers;
+  const compilers = Array.isArray(children) ? children : [compiler];
+  const byName = new Map<unknown, ModuleFederationInstanceInput>();
+  for (const item of compilers) {
+    const plugins = (item as CompilerLike | undefined)?.options?.plugins;
+    for (const instance of collectModuleFederationPluginInstances(plugins)) {
+      // Web and node environments register the same container once each.
+      if (!byName.has(instance.config.name)) byName.set(instance.config.name, instance);
+    }
+  }
+  return [...byName.values()];
+}
+
+/** Fill in the federation config from the Rsbuild project when the user did not repeat it. */
+function applyRsbuildFederationConfig(
+  api: RsbuildPluginApiLike,
+  configured: DoctorOptions,
+  compilerInstances: ModuleFederationInstanceInput[],
+): void {
+  if (configured.moduleFederation || configured.moduleFederationInstances) return;
+  const declared = declaredRsbuildFederationConfig(
+    (id) => api.useExposed?.(id),
+    callPublicConfig(api.getNormalizedConfig) ?? callPublicConfig(api.getRsbuildConfig),
+  );
+  if (declared) configured.moduleFederation = declared;
+  else if (compilerInstances.length === 1)
+    configured.moduleFederation = compilerInstances[0]!.config;
+  else if (compilerInstances.length > 1) configured.moduleFederationInstances = compilerInstances;
 }
 
 function observeRsbuildConfigPublicPath(api: {
@@ -714,6 +767,7 @@ export function attachDoctorAfterEmit(
   extraDiagnostics?: BuildDiagnostics,
 ): void {
   if (!configured.root) configured.root = compiler.context;
+  const terminal: TerminalSession = { watch: true };
   compiler.hooks.afterEmit.tapPromise("ModuleFederationDoctor", async (compilation) => {
     const diagnostics = {
       ...collectCompilerDiagnostics(compiler),
@@ -726,8 +780,23 @@ export function attachDoctorAfterEmit(
       modernContext,
     );
     const emittedAssets = prefixedEmittedAssets(output);
-    const result = await analyzeBuild(configured, emittedAssets, diagnostics, [output]);
+    const watching = compiler.watchMode === true;
+    const result = await analyzeBuild(
+      configured,
+      emittedAssets,
+      diagnostics,
+      [output],
+      watching ? terminal : undefined,
+    );
     if (result.exitCode === 0) return;
+    if (watching) {
+      // A rejected hook ends the watcher, so a dev server would die on the first
+      // policy failure. Report a compilation error and keep watching instead.
+      const message = policyFailureMessage(result);
+      const ErrorCtor = compiler.webpack?.WebpackError ?? Error;
+      if (message) compilation.errors.push(new ErrorCtor(message));
+      return;
+    }
     // Incomplete analysis is exit 2, not a policy failure. failAfterCollect throws that distinction.
     if (result.exitCode !== 2) {
       const ErrorCtor = compiler.webpack?.WebpackError ?? Error;
@@ -747,6 +816,8 @@ type ViteResolvedConfigLike = {
   build?: {
     outDir?: string;
     write?: boolean;
+    /** Vite sets this to an object in watch mode and to null otherwise. */
+    watch?: unknown;
     ssr?: boolean;
     target?: string;
     rollupOptions?: {
@@ -759,6 +830,11 @@ type ViteResolvedConfigLike = {
     codeSplitting?: { groups?: unknown };
   };
   ssr?: { target?: string };
+  configFile?: string;
+  /** Present when the project opts into Vite's multi-environment app build. */
+  builder?: unknown;
+  environments?: Record<string, unknown>;
+  logger?: { error: (message: string) => void };
   resolve?: { alias?: unknown };
   server?: { origin?: string; port?: number };
   plugins?: unknown[];
@@ -800,6 +876,60 @@ function extractViteConfigFacts(
   }
 
   return facts;
+}
+
+/** Public `this` context of Vite 6+ build hooks. */
+type ViteHookContext = {
+  meta?: ViteHookMeta;
+  environment?: {
+    name?: string;
+    config?: { consumer?: string; build?: { outDir?: string } };
+  };
+};
+
+type ViteEnvironmentOutputs = {
+  outputs: BuildOutputInput[];
+  pendingCloseFinalization?: number | undefined;
+};
+
+/**
+ * State of one Vite app build. Vite resolves the config, and with it the plugin
+ * instances, once per environment by default, so the client and server outputs
+ * of one app only meet here.
+ */
+type ViteAppBuild = {
+  /** Outputs of every environment that has closed, by environment name. */
+  closed: Map<string, BuildOutputInput[]>;
+  /** Analysis of server outputs that still waits for the client environment. */
+  pending?: (() => Promise<void>) | undefined;
+  terminal: TerminalSession;
+  /** Serializes report writes when environments build in parallel. */
+  queue: Promise<void>;
+};
+
+const viteAppBuilds = new Map<string, ViteAppBuild>();
+
+function viteAppBuildFor(root: string, configFile: string | undefined): ViteAppBuild {
+  const key = `${path.resolve(root)}\0${configFile ?? ""}`;
+  let build = viteAppBuilds.get(key);
+  if (!build) {
+    build = { closed: new Map(), terminal: {}, queue: Promise.resolve() };
+    viteAppBuilds.set(key, build);
+  }
+  return build;
+}
+
+/**
+ * Nuxt runs its client and server Vite builds one after the other without an app
+ * build. Let the server build print only what the client build did not.
+ */
+function nuxtTerminal(root: string, outputs: BuildOutputInput[]): TerminalSession | undefined {
+  const built = (side: string) =>
+    outputs.some((output) => output.outputRoot?.endsWith(`.nuxt/dist/${side}`));
+  if (!built("client") && !built("server")) return undefined;
+  const app = viteAppBuildFor(root, "nuxt");
+  if (built("client")) app.terminal = {};
+  return app.terminal;
 }
 
 type ViteOutputOptionsLike = { dir?: string; file?: string };
@@ -1025,8 +1155,9 @@ async function includeNitroGeneratedOutputAssets(
 function createViteFamilyHooks(configured: DoctorOptions) {
   let resolvedConfig: ViteResolvedConfigLike | undefined;
   let userChunkingFacts: ViteChunkingFacts | undefined;
-  let outputs: BuildOutputInput[] = [];
-  let pendingCloseFinalization: number | undefined;
+  // One shared plugin instance can build several environments at the same time.
+  const environmentOutputs = new Map<string, ViteEnvironmentOutputs>();
+  const watchTerminal: TerminalSession = { watch: true };
   let vitePublicPathObservation: { observed: boolean; kind?: OutputPublicPathKind } = {
     observed: false,
   };
@@ -1034,18 +1165,25 @@ function createViteFamilyHooks(configured: DoctorOptions) {
 
   const run = async (
     hook: "writeBundle" | "closeBundle",
-    meta: ViteHookMeta | undefined,
+    context: ViteHookContext | undefined,
     outputOptions?: ViteOutputOptionsLike,
     bundle?: Record<string, unknown>,
   ): Promise<void> => {
     const root = configured.root ?? process.cwd();
-    const detected = configured.viteLifecycle ?? (await detectViteLifecycle(root, meta));
+    const environment = context?.environment;
+    const environmentName = environment?.name ?? "";
+    const isAppBuild =
+      resolvedConfig?.builder !== undefined && environmentName !== "" && !isWatchBuild();
+    const state = environmentOutputs.get(environmentName) ?? { outputs: [] };
+    environmentOutputs.set(environmentName, state);
+    const detected = configured.viteLifecycle ?? (await detectViteLifecycle(root, context?.meta));
     const lifecycle = withPostEmitHook(detected, hook);
     configured.viteLifecycle = lifecycle;
     const config = resolvedConfig;
     const requestedOutputRoot =
       outputOptions?.dir ??
       (outputOptions?.file ? path.dirname(outputOptions.file) : undefined) ??
+      environment?.config?.build?.outDir ??
       config?.build?.outDir;
     const outputRoot = await safeOutputRoot(root, requestedOutputRoot);
     const emittedAssets = bundle ? Object.keys(bundle).sort() : [];
@@ -1053,7 +1191,11 @@ function createViteFamilyHooks(configured: DoctorOptions) {
     // whole output so its assets cannot become exact evidence through fallback,
     // but let closeBundle still finalize the current cycle.
     if (!(requestedOutputRoot && !outputRoot)) {
-      const publicConfig = config ?? {};
+      const kind = isAppBuild
+        ? environment?.config?.consumer === "server"
+          ? "ssr"
+          : "web"
+        : targetKind(config ?? {});
       const input: BuildOutputInput = {
         adapter: "vite",
         bundler: "vite",
@@ -1067,22 +1209,22 @@ function createViteFamilyHooks(configured: DoctorOptions) {
           : config?.build?.target
             ? { target: config.build.target }
             : {}),
-        ...(targetKind(publicConfig) ? { targetKind: targetKind(publicConfig) } : {}),
+        ...(kind ? { targetKind: kind } : {}),
         ...(config?.build?.write !== undefined ? { buildWrite: config.build.write } : {}),
         flavor: lifecycle.flavor,
         engine: lifecycle.engine,
       };
-      if (hook === "writeBundle" || outputs.length === 0) {
-        outputs.push(input);
+      if (hook === "writeBundle" || state.outputs.length === 0) {
+        state.outputs.push(input);
         if (hook === "writeBundle" && lifecycle.engine === "rolldown" && emittedAssets.length === 0)
-          pendingCloseFinalization = outputs.length - 1;
-      } else if (lifecycle.engine === "rolldown" && pendingCloseFinalization !== undefined) {
-        const pending = outputs[pendingCloseFinalization];
+          state.pendingCloseFinalization = state.outputs.length - 1;
+      } else if (lifecycle.engine === "rolldown" && state.pendingCloseFinalization !== undefined) {
+        const pending = state.outputs[state.pendingCloseFinalization];
         let recovered: string[] = [];
         if (pending?.outputRoot && pending.buildWrite !== false)
           recovered = await listBoundedOutputAssets(root, pending.outputRoot);
-        outputs = outputs.map((item, index) => {
-          if (index !== pendingCloseFinalization) return item;
+        state.outputs = state.outputs.map((item, index) => {
+          if (index !== state.pendingCloseFinalization) return item;
           if (recovered.length === 0) return { ...item, sourceHook: hook };
           return {
             ...item,
@@ -1091,34 +1233,73 @@ function createViteFamilyHooks(configured: DoctorOptions) {
             emittedAssetsSource: "output-root-scan" as const,
           };
         });
-        pendingCloseFinalization = undefined;
+        state.pendingCloseFinalization = undefined;
       }
     }
     if (hook === "writeBundle") return;
-    try {
-      const withNuxtClient = await includeNuxtClientOutput(root, outputs);
-      const withNitroClient = await includeNitroClientOutput(root, withNuxtClient);
-      const buildOutputs = await includeNitroGeneratedOutputAssets(root, withNitroClient);
-      const allAssets = buildOutputs.flatMap((item) => prefixedEmittedAssets(item));
-      const result = await analyzeBuild(
-        configured,
-        allAssets,
-        {
-          ...publicPathDiagnostics(
-            mergePublicPathObservations(
-              vitePublicPathObservation,
-              observeMfPublicPathKind(doctorOptionMfConfigs(configured)),
-            ),
-          ),
-          ...vitePluginDiagnostics,
-        },
-        buildOutputs,
+    environmentOutputs.delete(environmentName);
+    if (!isAppBuild) {
+      await analyzeOutputs(
+        root,
+        state.outputs,
+        isWatchBuild() ? watchTerminal : nuxtTerminal(root, state.outputs),
       );
-      failAfterCollect(result);
-    } finally {
-      outputs = [];
-      pendingCloseFinalization = undefined;
+      return;
     }
+
+    const app = viteAppBuildFor(root, config?.configFile);
+    // The same environment closing twice means that a new app build has started.
+    if (app.closed.has(environmentName)) {
+      app.closed.clear();
+      app.pending = undefined;
+      app.terminal = {};
+    }
+    app.closed.set(environmentName, state.outputs);
+    const analyzeApp = (terminal: TerminalSession) =>
+      analyzeOutputs(root, [...app.closed.values()].flat(), terminal);
+    // Server outputs alone lack the browser manifest and remote entry. Keep the
+    // report files current, but judge the app only once the client has closed.
+    const clientMissing =
+      environment?.config?.consumer === "server" &&
+      config?.environments?.client !== undefined &&
+      !app.closed.has("client");
+    app.pending = clientMissing ? () => analyzeApp(app.terminal) : undefined;
+    const current = app.queue.then(() =>
+      analyzeApp(clientMissing ? { silent: true } : app.terminal),
+    );
+    app.queue = current.catch(() => undefined);
+    await current;
+  };
+
+  const isWatchBuild = (): boolean => Boolean(resolvedConfig?.build?.watch);
+
+  const analyzeOutputs = async (
+    root: string,
+    outputs: BuildOutputInput[],
+    terminal: TerminalSession | undefined,
+  ): Promise<void> => {
+    const withNuxtClient = await includeNuxtClientOutput(root, outputs);
+    const withNitroClient = await includeNitroClientOutput(root, withNuxtClient);
+    const buildOutputs = await includeNitroGeneratedOutputAssets(root, withNitroClient);
+    const allAssets = buildOutputs.flatMap((item) => prefixedEmittedAssets(item));
+    const result = await analyzeBuild(
+      configured,
+      allAssets,
+      {
+        ...publicPathDiagnostics(
+          mergePublicPathObservations(
+            vitePublicPathObservation,
+            observeMfPublicPathKind(doctorOptionMfConfigs(configured)),
+          ),
+        ),
+        ...vitePluginDiagnostics,
+      },
+      buildOutputs,
+      terminal,
+    );
+    if (terminal?.silent) return;
+    if (isWatchBuild()) reportWatchFailure(result, resolvedConfig?.logger?.error);
+    else failAfterCollect(result);
   };
 
   return {
@@ -1152,9 +1333,10 @@ function createViteFamilyHooks(configured: DoctorOptions) {
       }
       if (Object.keys(facts).length > 0) configured.viteConfigFacts = facts;
     },
-    buildStart() {
-      outputs = [];
-      pendingCloseFinalization = undefined;
+    buildStart(this: unknown) {
+      environmentOutputs.delete(
+        (this as unknown as ViteHookContext | undefined)?.environment?.name ?? "",
+      );
     },
     async writeBundle(
       this: unknown,
@@ -1163,13 +1345,24 @@ function createViteFamilyHooks(configured: DoctorOptions) {
     ) {
       // Runtime plugin context may expose public Rolldown/Vite meta on `this`.
       // Unplugin's hook `this` type omits the public Vite/Rolldown `meta` bag.
-      const meta = (this as unknown as { meta?: ViteHookMeta } | undefined)?.meta;
-      await run("writeBundle", meta, outputOptions, bundle);
+      const context = this as unknown as ViteHookContext | undefined;
+      await run("writeBundle", context, outputOptions, bundle);
     },
     async closeBundle(this: unknown) {
       // Unplugin's hook `this` type omits the public Vite/Rolldown `meta` bag.
-      const meta = (this as unknown as { meta?: ViteHookMeta } | undefined)?.meta;
-      await run("closeBundle", meta);
+      await run("closeBundle", this as unknown as ViteHookContext | undefined);
+    },
+    // Vite 7+ calls this after a custom app build. It only matters when no client
+    // environment was built, so that a server-only app still gets a verdict.
+    buildApp: {
+      order: "post" as const,
+      async handler() {
+        const root = configured.root ?? process.cwd();
+        const app = viteAppBuildFor(root, resolvedConfig?.configFile);
+        const pending = app.pending;
+        app.pending = undefined;
+        await pending?.();
+      },
     },
   } as Pick<UnpluginOptions, "writeBundle"> & {
     config: {
@@ -1177,6 +1370,7 @@ function createViteFamilyHooks(configured: DoctorOptions) {
       handler: (config: ViteResolvedConfigLike) => void;
     };
     configResolved: (config: ViteResolvedConfigLike) => void;
+    buildApp: { order: "post"; handler: () => Promise<void> };
     buildStart: NonNullable<UnpluginOptions["buildStart"]>;
     closeBundle: NonNullable<UnpluginOptions["writeBundle"]>;
   };
@@ -1244,7 +1438,13 @@ function createDoctorPlugin(bundler: BundlerName) {
                   for (const bundlerConfig of bundlerConfigs ?? [])
                     recordRsbuildAliases(bundlerConfig.resolve?.alias);
                 });
-                rsbuildApi.onAfterBuild(async ({ stats }) => {
+                let compilerInstances: ModuleFederationInstanceInput[] = [];
+                rsbuildApi.onAfterCreateCompiler?.(({ compiler }) => {
+                  compilerInstances = collectRsbuildCompilerInstances(compiler);
+                });
+                const terminal: TerminalSession = { watch: true };
+                rsbuildApi.onAfterBuild(async ({ stats, isWatch }) => {
+                  applyRsbuildFederationConfig(rsbuildApi, configured, compilerInstances);
                   const outputs = stats
                     ? await collectRsbuildBuildOutputs(
                         stats,
@@ -1274,8 +1474,10 @@ function createDoctorPlugin(bundler: BundlerName) {
                     assets,
                     diagnostics,
                     outputs.length > 0 ? outputs : undefined,
+                    isWatch ? terminal : undefined,
                   );
-                  failAfterCollect(result);
+                  if (isWatch) reportWatchFailure(result);
+                  else failAfterCollect(result);
                 });
               },
             },
