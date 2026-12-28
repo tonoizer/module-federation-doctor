@@ -44,7 +44,7 @@ collected. Clean builds stay quiet by default.
 
 | Bundler                    | Status        | Notes                                                                  |
 | -------------------------- | ------------- | ---------------------------------------------------------------------- |
-| Vite / Vite 5 CommonJS     | **supported** | Primary CI cells in `fixtures/compatibility-matrix.json`               |
+| Vite / Vite 6 CommonJS     | **supported** | Primary CI cells in `fixtures/compatibility-matrix.json`               |
 | Rspack / Rsbuild / Webpack | **supported** | First-class adapters; production build+mfdoctor gates                  |
 | Rolldown / Vite Plus       | **partial**   | Same `@tonoizer/mfdoctor/vite` entry; no dedicated Rolldown CI smoke   |
 | Modern.js                  | **partial**   | Rspack-under-the-hood smoke; App Tools blocked by lockfile trustPolicy |
