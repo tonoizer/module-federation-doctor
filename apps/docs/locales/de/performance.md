@@ -157,7 +157,7 @@ Sources:
 [shared](https://module-federation.io/configure/shared.html),
 [treeShakingDir](https://module-federation.io/configure/treeShakingDir.html),
 and the
-[Vite implementation notes](https://github.com/module-federation/vite/blob/321d7db8a4b2a1764b3a7cdc16246222d97231ac/README.md).
+[Vite implementation notes](https://github.com/module-federation/vite/blob/f10368d185dbfc7d45b87f9cedcf117ea675d601/README.md).
 
 ## Entfernen von Laufzeitfähigkeiten
 
@@ -192,4 +192,4 @@ cacheGroup **name or test** targets those chunks
 It does **not** nag every project to set `chunks: "async"`.
 
 Source:
-[Vite plugin source](https://github.com/module-federation/vite/blob/321d7db8a4b2a1764b3a7cdc16246222d97231ac/src/index.ts).
+[Vite plugin source](https://github.com/module-federation/vite/blob/f10368d185dbfc7d45b87f9cedcf117ea675d601/src/index.ts).

@@ -9,6 +9,57 @@ import { builtInRules } from "../../src/rules.js";
 import type { DoctorFinding, ProjectFacts } from "../../src/types.js";
 
 describe("normalization", () => {
+  it("lets shared items and remotes inherit the plugin-level share scope", () => {
+    const config = {
+      name: "app",
+      shareScope: "shop",
+      remotes: { cart: "cart@/remoteEntry.js", own: { entry: "/own.js", shareScope: "own" } },
+      shared: { react: { singleton: true }, vue: { shareScope: "vue" } },
+    };
+    const normalized = normalizeModuleFederation(config, { bundler: "rspack" })!;
+    expect(normalized.shared.react!.shareScope).toEqual(["shop"]);
+    expect(normalized.shared.vue!.shareScope).toEqual(["vue"]);
+    expect(normalized.remotes.cart!.shareScope).toEqual(["shop"]);
+    expect(normalized.remotes.own!.shareScope).toEqual(["own"]);
+
+    const scopes = { ...config, shareScope: ["a", "b"] };
+    expect(
+      normalizeModuleFederation(scopes, { bundler: "rspack" })!.shared.react!.shareScope,
+    ).toEqual(["a", "b"]);
+    expect(
+      normalizeModuleFederation(scopes, { bundler: "vite" })!.shared.react!.shareScope,
+    ).toEqual(["default"]);
+  });
+
+  it("reads shared shorthand strings as a range or an import request", () => {
+    const shared = normalizeModuleFederation({
+      shared: { react: "^19.0.0", vue: "vue", ui: "./src/ui.ts", lib: "workspace:*" },
+    })!.shared;
+    expect(shared.react).toMatchObject({ requiredVersion: "^19.0.0" });
+    expect(shared.lib).toMatchObject({ requiredVersion: "workspace:*" });
+    expect(shared.vue).not.toHaveProperty("requiredVersion");
+    expect(shared.vue).not.toHaveProperty("import");
+    expect(shared.ui).toMatchObject({ import: "./src/ui.ts" });
+    expect(shared.ui).not.toHaveProperty("requiredVersion");
+  });
+
+  it("reads remoteHmr from dev and keeps the legacy top-level key as fallback", () => {
+    const remoteHmr = (config: Parameters<typeof normalizeModuleFederation>[0]) =>
+      normalizeModuleFederation(config, { bundler: "vite" })!.vite!.remoteHmr;
+    expect(remoteHmr({ dev: { remoteHmr: false } })).toBe(false);
+    expect(remoteHmr({ dev: { remoteHmr: "full-reload" }, remoteHmr: false })).toBe("full-reload");
+    expect(remoteHmr({ dev: true, remoteHmr: false })).toBe(false);
+    expect(remoteHmr({})).toBeUndefined();
+  });
+
+  it("keeps expose layer and cssInjection as known fields", () => {
+    expect(
+      normalizeModuleFederation({
+        exposes: { "./A": { import: "./a.ts", layer: "ssr", cssInjection: "manual" } },
+      })!.exposeObjects,
+    ).toEqual({ "./A": { import: "./a.ts", layer: "ssr", cssInjection: "manual" } });
+  });
+
   it("normalizes string and object forms in stable order", () => {
     expect(
       normalizeModuleFederation({

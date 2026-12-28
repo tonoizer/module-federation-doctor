@@ -9,7 +9,7 @@
 
 ## Problem
 
-A busy large build can exceed a fixed timeout and produce incomplete remote/shared analysis.
+A busy large build can exceed a fixed timeout and produce incomplete remote/shared analysis. Since `@module-federation/vite` 1.25.3 the build fails when the shared map is incomplete.
 
 ## So beheben Sie das Problem
 
@@ -20,3 +20,4 @@ Suppress or retarget with `rules["reliability/vite-fixed-parse-timeout"]` set to
 ## Quellen
 
 - [Official source](https://github.com/module-federation/vite)
+- [Official source](https://github.com/module-federation/vite/pull/1613)

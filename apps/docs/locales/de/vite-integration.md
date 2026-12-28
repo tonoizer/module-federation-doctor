@@ -50,7 +50,7 @@ until emit evidence is enough to promote.
 | -------------------------------------------- | ------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
 | `publicPath`                                 | Wrong base breaks remote chunks and CSS                 | Compare with manifest output                                                                          |
 | `bundleAllCSS`                               | Full CSS set can repeat for every expose                | Warn for multi-expose producers                                                                       |
-| `ignoreOrigin`                               | Proxy entry origin without a tested base                | Info when true without `server.origin` ([`vite/ignore-origin`](./rules/vite/ignore-origin.md))        |
+| `ignoreOrigin`                               | Deprecated and without effect                           | Info when true ([`vite/ignore-origin`](./rules/vite/ignore-origin.md))                                |
 | `virtualModuleDir`                           | Nested virtual folder collides                          | Warn when the name contains slashes ([`vite/virtual-module-dir`](./rules/vite/virtual-module-dir.md)) |
 | `hostInitInjectLocation`                     | HTML and entry injection serve different app shapes     | SSR needs `entry` ([`vite/host-init-inject-ssr`](./rules/vite/host-init-inject-ssr.md))               |
 | `moduleParseTimeout`                         | Fixed timer can end a busy large parse                  | Prefer idle timeout                                                                                   |
@@ -78,21 +78,22 @@ remotes, or configure producer `varFilename` for var-host interop
 
 ## Dialekt-Faktenmatrix (nur Konfiguration vs. Plugin-Auflösung)
 
-| Check                                   | CLI config-only            | Plugin `configResolved`                 |
-| --------------------------------------- | -------------------------- | --------------------------------------- |
-| Remotes typing / `varFilename`          | Yes                        | Yes                                     |
-| `hostInitInjectLocation` / SSR          | Yes (MF options + deps)    | Yes (+ builds when `targetKind=ssr`)    |
-| `manualChunks` / `codeSplitting.groups` | Skip                       | Yes (`bundler.viteConfig`)              |
-| Hashed `filename`                       | Yes                        | Yes                                     |
-| `remoteHmr`                             | Yes when set on MF options | Yes                                     |
-| `virtualModuleDir` slashes              | Yes                        | Yes                                     |
-| `ignoreOrigin` without `server.origin`  | Skip                       | Yes (info when origin observed missing) |
-| `resolve.alias` ∩ shared                | Skip                       | Yes                                     |
-| `server.origin`                         | Skip                       | Yes                                     |
-| `publicPath` kind (manifest skip)       | Skip                       | Yes (`bundler.outputPublicPathKind`)    |
+| Check                                    | CLI config-only            | Plugin `configResolved`                                                                             |
+| ---------------------------------------- | -------------------------- | --------------------------------------------------------------------------------------------------- |
+| Remotes typing / `varFilename`           | Yes                        | Yes                                                                                                 |
+| `hostInitInjectLocation` / SSR           | Yes (MF options + deps)    | Yes (+ builds when `targetKind=ssr`)                                                                |
+| `manualChunks` / `codeSplitting.groups`  | Skip                       | Yes (`bundler.viteConfig`)                                                                          |
+| Hashed `filename`                        | Yes                        | Yes                                                                                                 |
+| `dev.remoteHmr`                          | Yes when set on MF options | Yes                                                                                                 |
+| `virtualModuleDir` slashes               | Yes                        | Yes                                                                                                 |
+| `ignoreOrigin: true`                     | Yes                        | Yes                                                                                                 |
+| `build.cssCodeSplit: false` with exposes | Skip                       | Yes, after CSS is emitted ([`vite/css-code-split-exposes`](./rules/vite/css-code-split-exposes.md)) |
+| `resolve.alias` ∩ shared                 | Skip                       | Yes                                                                                                 |
+| `server.origin`                          | Skip                       | Yes                                                                                                 |
+| `publicPath` kind (manifest skip)        | Skip                       | Yes (`bundler.outputPublicPathKind`)                                                                |
 
 The full current surface is in the official
-[normalizer](https://github.com/module-federation/vite/blob/321d7db8a4b2a1764b3a7cdc16246222d97231ac/src/utils/normalizeModuleFederationOptions.ts).
+[normalizer](https://github.com/module-federation/vite/blob/f10368d185dbfc7d45b87f9cedcf117ea675d601/src/utils/normalizeModuleFederationOptions.ts).
 
 ## Chunk-Zuordnung
 
@@ -105,7 +106,7 @@ Fix: move general chunk tuning outside the federation runtime graph. Do not
 fight the plugin by reapplying manual chunks after it.
 
 Source:
-[Vite plugin config hook](https://github.com/module-federation/vite/blob/321d7db8a4b2a1764b3a7cdc16246222d97231ac/src/index.ts).
+[Vite plugin config hook](https://github.com/module-federation/vite/blob/f10368d185dbfc7d45b87f9cedcf117ea675d601/src/index.ts).
 
 ## Analyse von Manifest-Assets
 

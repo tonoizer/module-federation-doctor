@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "ruleCount": 129,
+  "ruleCount": 132,
   "sampleIds": [
     "artifact/dts-disabled",
     "artifact/expose-missing",

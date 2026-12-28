@@ -749,6 +749,7 @@ type ViteResolvedConfigLike = {
     write?: boolean;
     ssr?: boolean;
     target?: string;
+    cssCodeSplit?: boolean;
     rollupOptions?: {
       output?: { manualChunks?: unknown } | Array<{ manualChunks?: unknown }>;
     };
@@ -785,6 +786,8 @@ function extractViteConfigFacts(
 ): import("./types.js").ViteBundlerConfigFacts {
   const facts: import("./types.js").ViteBundlerConfigFacts = {};
   Object.assign(facts, extractViteChunkingFacts(config));
+  if (typeof config.build?.cssCodeSplit === "boolean")
+    facts.cssCodeSplit = config.build.cssCodeSplit;
 
   const aliases: Record<string, string> = {};
   const observed = observeResolveAlias(config.resolve?.alias);

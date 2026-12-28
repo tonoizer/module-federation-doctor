@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "generatedFrom": "src/rule-inventory.ts",
-  "ruleCount": 129,
-  "migratedCount": 129,
+  "ruleCount": 132,
+  "migratedCount": 132,
   "compatibilityExceptionCount": 0,
   "compatibilityExceptions": [],
   "rules": [
@@ -4034,9 +4034,9 @@
         "name": "mfdoctor maintainers"
       },
       "remediation": {
-        "summary": "A runtime provider is only supported on a pure consumer and the upstream plugin throws otherwise.",
+        "summary": "`@module-federation/enhanced` throws when a runtime provider also exposes modules. `@module-federation/vite` did the same before 1.22.0.",
         "documentation": "/rules/config/external-runtime-with-exposes",
-        "fix": "Move `provideExternalRuntime` to the top consumer or remove exposes."
+        "fix": "Move `provideExternalRuntime` to the top consumer or remove exposes. On Vite, upgrade `@module-federation/vite` to >=1.22.0 instead."
       },
       "prerequisites": {
         "allOf": [
@@ -4905,6 +4905,79 @@
       },
       "evidenceReads": ["project.scope", "moduleFederation"],
       "migrationNote": "Group 1; Declared config is exact for this shape check. Migrated through the evidence-aware rollout bridge with golden V1 parity in shadow and v2-compat modes."
+    },
+    {
+      "id": "config/nextjs-integration-removed",
+      "version": "1",
+      "group": 1,
+      "status": "migrated",
+      "demo": "unit",
+      "defaultSeverity": "warning",
+      "confidenceCeiling": "high",
+      "owner": {
+        "name": "mfdoctor maintainers"
+      },
+      "remediation": {
+        "summary": "Module Federation core removed the Next.js integration, so `@module-federation/nextjs-mf` gets no new releases with the next major version.",
+        "documentation": "/rules/config/nextjs-integration-removed",
+        "fix": "Stay on the published versions or migrate before adopting the next `@module-federation/*` major release."
+      },
+      "prerequisites": {
+        "allOf": [
+          {
+            "predicate": "project.scope",
+            "layer": "declared",
+            "subjectKind": "project",
+            "minimumConfidence": "high",
+            "minimumCompleteness": "complete"
+          },
+          {
+            "predicate": "dependencies.declared",
+            "layer": "effective",
+            "subjectKind": "project",
+            "minimumConfidence": "high",
+            "minimumCompleteness": "complete"
+          }
+        ]
+      },
+      "applicability": {
+        "adapters": [
+          {
+            "name": "vite"
+          },
+          {
+            "name": "rspack"
+          },
+          {
+            "name": "rsbuild"
+          },
+          {
+            "name": "webpack"
+          },
+          {
+            "name": "modern"
+          }
+        ],
+        "bundlers": [
+          {
+            "name": "vite"
+          },
+          {
+            "name": "rspack"
+          },
+          {
+            "name": "rsbuild"
+          },
+          {
+            "name": "webpack"
+          },
+          {
+            "name": "modern"
+          }
+        ]
+      },
+      "evidenceReads": ["project.scope", "dependencies.declared"],
+      "migrationNote": "Group 1; The declared dependency is exact. Migrated through the evidence-aware rollout bridge with golden V1 parity in shadow and v2-compat modes."
     },
     {
       "id": "config/remote-capability-disabled",
@@ -7338,7 +7411,7 @@
         "name": "mfdoctor maintainers"
       },
       "remediation": {
-        "summary": "A busy large build can exceed a fixed timeout and produce incomplete remote/shared analysis.",
+        "summary": "A busy large build can exceed a fixed timeout and produce incomplete remote/shared analysis. Since `@module-federation/vite` 1.25.3 the build fails when the shared map is incomplete.",
         "documentation": "/rules/reliability/vite-fixed-parse-timeout",
         "fix": "Prefer `moduleParseIdleTimeout` so only inactivity ends parsing."
       },
@@ -7646,7 +7719,7 @@
       "remediation": {
         "summary": "Custom manualChunks / codeSplitting.groups can fight federation bootstrap chunk ownership and create init-order cycles. This is an advisory signal because static config cannot prove a runtime cycle for every framework.",
         "documentation": "/rules/vite/manual-chunks-conflict",
-        "fix": "Keep federation runtime chunks isolated; move general splitting outside that graph or allowlist a proven layout. Treat the finding as informational until a production build or runtime trace confirms an ordering problem."
+        "fix": "Keep federation runtime chunks isolated. Since `@module-federation/vite` 1.21.0 the plugin ignores object-form `manualChunks` and any `manualChunks` in Rolldown builds, so use the function form or `output.codeSplitting.groups`. Treat the finding as informational until a production build or runtime trace confirms an ordering problem."
       },
       "prerequisites": {
         "allOf": [
@@ -7756,9 +7829,9 @@
         "name": "mfdoctor maintainers"
       },
       "remediation": {
-        "summary": "Without `remoteHmr`, local Vite remotes miss cross-container hot updates.",
+        "summary": "Without `dev.remoteHmr`, local Vite remotes miss cross-container hot updates.",
         "documentation": "/rules/vite/remote-hmr-dev",
-        "fix": "Enable `remoteHmr` in development profiles when remotes/exposes are active."
+        "fix": "Set `dev: { remoteHmr: true }` in development profiles when remotes/exposes are active."
       },
       "prerequisites": {
         "allOf": [
@@ -7982,6 +8055,75 @@
       "migrationNote": "Group 6; Declared virtualModuleDir is exact; slashes fail, a simple name passes, absence skips. Migrated through the evidence-aware rollout bridge with golden V1 parity in shadow and v2-compat modes."
     },
     {
+      "id": "vite/css-code-split-exposes",
+      "version": "1",
+      "group": 6,
+      "status": "migrated",
+      "demo": "unit",
+      "defaultSeverity": "warning",
+      "confidenceCeiling": "high",
+      "owner": {
+        "name": "mfdoctor maintainers"
+      },
+      "remediation": {
+        "summary": "With `build.cssCodeSplit: false` (the Vite library mode default) the single stylesheet belongs to no expose, so consumers render exposed modules without their CSS.",
+        "documentation": "/rules/vite/css-code-split-exposes",
+        "fix": "Set `build.cssCodeSplit: true`, or `bundleAllCSS: true` in the federation options."
+      },
+      "prerequisites": {
+        "allOf": [
+          {
+            "predicate": "project.scope",
+            "layer": "declared",
+            "subjectKind": "artifact",
+            "minimumConfidence": "high",
+            "minimumCompleteness": "complete"
+          },
+          {
+            "predicate": "moduleFederation",
+            "layer": "declared",
+            "subjectKind": "artifact",
+            "minimumConfidence": "high",
+            "minimumCompleteness": "complete"
+          },
+          {
+            "predicate": "bundler.name",
+            "layer": "effective",
+            "subjectKind": "artifact",
+            "minimumConfidence": "high",
+            "minimumCompleteness": "complete"
+          },
+          {
+            "predicate": "artifacts.emittedAssets",
+            "layer": "artifact",
+            "subjectKind": "artifact",
+            "minimumConfidence": "high",
+            "minimumCompleteness": "complete"
+          }
+        ]
+      },
+      "applicability": {
+        "adapters": [
+          {
+            "name": "vite"
+          }
+        ],
+        "bundlers": [
+          {
+            "name": "vite"
+          }
+        ]
+      },
+      "evidenceReads": [
+        "project.scope",
+        "moduleFederation",
+        "bundler.name",
+        "bundler.viteConfig",
+        "artifacts.emittedAssets"
+      ],
+      "migrationNote": "Group 6; Absent plugin cssCodeSplit fact → unknown; needs an emitted stylesheet and an expose without manual cssInjection. Migrated through the evidence-aware rollout bridge with golden V1 parity in shadow and v2-compat modes."
+    },
+    {
       "id": "vite/ignore-origin",
       "version": "1",
       "group": 6,
@@ -7993,9 +8135,9 @@
         "name": "mfdoctor maintainers"
       },
       "remediation": {
-        "summary": "`ignoreOrigin` changes proxy entry origin behavior. Without a tested Vite `server.origin`, remote URLs can resolve against the wrong host.",
+        "summary": "`ignoreOrigin` is deprecated in `@module-federation/vite` and has no effect: the dev server always loads the remote entry from its own origin.",
         "documentation": "/rules/vite/ignore-origin",
-        "fix": "Set Vite `server.origin` to the public deployment base you tested, or turn `ignoreOrigin` off. CLI/config-only analysis without a plugin origin fact stays unknown rather than claiming a pass."
+        "fix": "Remove `ignoreOrigin`. Set Vite `server.origin` when remote consumers need another public origin."
       },
       "prerequisites": {
         "allOf": [
@@ -8034,8 +8176,8 @@
           }
         ]
       },
-      "evidenceReads": ["project.scope", "moduleFederation", "bundler.name", "bundler.viteConfig"],
-      "migrationNote": "Group 6; Absent plugin server.origin fact → unknown; ignoreOrigin false or observed origin → pass. Migrated through the evidence-aware rollout bridge with golden V1 parity in shadow and v2-compat modes."
+      "evidenceReads": ["project.scope", "moduleFederation", "bundler.name"],
+      "migrationNote": "Group 6; Declared ignoreOrigin is exact; the option is an upstream no-op. Migrated through the evidence-aware rollout bridge with golden V1 parity in shadow and v2-compat modes."
     },
     {
       "id": "config/alias-share-bypass",
@@ -9425,6 +9567,79 @@
       },
       "evidenceReads": ["project.scope", "moduleFederation", "dependencies.installed"],
       "migrationNote": "Group 3; Vite prefix/subpath share keys plus installed parent-package versions are exact when installedVersions collection completed. Migrated through the evidence-aware rollout bridge with golden V1 parity in shadow and v2-compat modes."
+    },
+    {
+      "id": "shared/react-family-mismatch",
+      "version": "1",
+      "group": 3,
+      "status": "migrated",
+      "demo": "unit",
+      "defaultSeverity": "warning",
+      "confidenceCeiling": "high",
+      "owner": {
+        "name": "mfdoctor maintainers"
+      },
+      "remediation": {
+        "summary": "React and its renderer can come from different providers when their shared entries use different scopes or only one of them has a local fallback, which breaks hooks and context.",
+        "documentation": "/rules/shared/react-family-mismatch",
+        "fix": "Use the same `shareScope` and `import` setting for `react`, `react-dom`, and their shared subpaths."
+      },
+      "prerequisites": {
+        "allOf": [
+          {
+            "predicate": "project.scope",
+            "layer": "declared",
+            "subjectKind": "project",
+            "minimumConfidence": "high",
+            "minimumCompleteness": "complete"
+          },
+          {
+            "predicate": "moduleFederation",
+            "layer": "declared",
+            "subjectKind": "project",
+            "minimumConfidence": "high",
+            "minimumCompleteness": "complete"
+          }
+        ]
+      },
+      "applicability": {
+        "adapters": [
+          {
+            "name": "vite"
+          },
+          {
+            "name": "rspack"
+          },
+          {
+            "name": "rsbuild"
+          },
+          {
+            "name": "webpack"
+          },
+          {
+            "name": "modern"
+          }
+        ],
+        "bundlers": [
+          {
+            "name": "vite"
+          },
+          {
+            "name": "rspack"
+          },
+          {
+            "name": "rsbuild"
+          },
+          {
+            "name": "webpack"
+          },
+          {
+            "name": "modern"
+          }
+        ]
+      },
+      "evidenceReads": ["project.scope", "moduleFederation"],
+      "migrationNote": "Group 3; Declared shareScope and import settings of the React shared entries are exact. Migrated through the evidence-aware rollout bridge with golden V1 parity in shadow and v2-compat modes."
     },
     {
       "id": "shared/eager-without-singleton",

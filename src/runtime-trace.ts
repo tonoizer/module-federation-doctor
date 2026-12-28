@@ -34,6 +34,7 @@ import { mapBounded } from "./async-map.js";
 import type { EvidenceRolloutController } from "./evidence-rollout.js";
 import { createEvidenceRolloutController } from "./evidence-rollout.js";
 import { compareV1Outputs } from "./evidence-parity.js";
+import { upstreamRuntimeError } from "./upstream-error-codes.js";
 
 const FAILED = new Set(["error", "failed", "timeout"]);
 const REMOTE_PHASES = new Set([
@@ -1706,6 +1707,7 @@ export function correlateRuntime(
     }
 
     if (trace.errorCode && ERROR_CODE.test(trace.errorCode)) {
+      const upstreamError = upstreamRuntimeError(trace.errorCode);
       findings.push(
         runtimeFinding(
           "runtime/error-correlated",
@@ -1714,7 +1716,7 @@ export function correlateRuntime(
             ? "error"
             : "warning",
           projectName,
-          `Runtime error ${trace.errorCode} correlated with mfdoctor project evidence.`,
+          `Runtime error ${trace.errorCode} correlated with mfdoctor project evidence.${upstreamError ? ` ${upstreamError.summary}` : ""}`,
           {
             errorCode: trace.errorCode,
             ...(trace.traceId ? { traceId: trace.traceId } : {}),
@@ -1744,7 +1746,9 @@ export function correlateRuntime(
                 ? { diagnosis: trace.diagnosis.summary }
                 : {}),
           },
-          "Use the stable RUNTIME code with the matched build facts; do not infer browser behavior from static analysis alone.",
+          upstreamError
+            ? `${upstreamError.fix} See ${upstreamError.documentation}.`
+            : "Use the stable RUNTIME code with the matched build facts; do not infer browser behavior from static analysis alone.",
           findingInstanceId,
         ),
       );

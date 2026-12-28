@@ -109,6 +109,15 @@ function createRule(
   });
 }
 
+/** Requests `@module-federation/vite` checks as one React family (`reactFamilyCoherence.ts`). */
+const REACT_FAMILY_REQUESTS = new Set([
+  "react",
+  "react/jsx-runtime",
+  "react/jsx-dev-runtime",
+  "react-dom",
+  "react-dom/client",
+]);
+
 function viteDefaultVarRemotes(remotes: NormalizedMFConfig["remotes"]) {
   return Object.entries(remotes)
     .filter(([, remote]) => !remote.type || remote.type === "var")
@@ -329,6 +338,9 @@ function collectedRemoteEntryPresent(
 
 /** @module-federation/vite 1.x advertised ssrRemoteEntry on client-only emits before 1.23.2. */
 const VITE_SSR_REMOTE_ENTRY_FIX = "1.23.2";
+
+/** @module-federation/vite accepts `provideExternalRuntime` on exposing containers since this version. */
+const VITE_PROVIDE_RUNTIME_WITH_EXPOSES = "1.22.0";
 
 function parseVitePlugin1xVersion(pluginVersion: string | undefined): string | undefined {
   if (!pluginVersion) return undefined;
@@ -1653,13 +1665,23 @@ export const builtInRules: DoctorRule[] = [
   }),
   createRule("config/external-runtime-with-exposes", "error", (context) => {
     const config = mf(context);
-    if (config?.experiments?.provideExternalRuntime && Object.keys(config.exposes).length > 0)
-      report(
-        context,
-        "`provideExternalRuntime` is only valid for a pure consumer.",
-        { exposes: Object.keys(config.exposes) },
-        "Move the provider flag to the top-level consumer or remove exposes.",
+    if (!config?.experiments?.provideExternalRuntime || Object.keys(config.exposes).length === 0)
+      return;
+    // Enhanced still throws. The Vite plugin accepts it since 1.22.0.
+    if (context.facts.bundler.name === "vite") {
+      const version = parseVitePlugin1xVersion(
+        context.facts.dependencies.installed["@module-federation/vite"],
       );
+      if (!version || semver.gte(version, VITE_PROVIDE_RUNTIME_WITH_EXPOSES)) return;
+    }
+    report(
+      context,
+      "`provideExternalRuntime` is only valid for a pure consumer.",
+      { exposes: Object.keys(config.exposes) },
+      context.facts.bundler.name === "vite"
+        ? `Upgrade \`@module-federation/vite\` to >=${VITE_PROVIDE_RUNTIME_WITH_EXPOSES}, move the provider flag to the top-level consumer, or remove exposes.`
+        : "Move the provider flag to the top-level consumer or remove exposes.",
+    );
   }),
   createRule("config/external-runtime-conflict", "error", (context) => {
     const experiments = mf(context)?.experiments;
@@ -1670,6 +1692,16 @@ export const builtInRules: DoctorRule[] = [
         {},
         "Use `provideExternalRuntime` on the pure consumer and `externalRuntime` on its browser remotes.",
       );
+  }),
+  createRule("config/nextjs-integration-removed", "warning", (context) => {
+    const declared = context.facts.dependencies.declared["@module-federation/nextjs-mf"];
+    if (declared === undefined) return;
+    report(
+      context,
+      "`@module-federation/nextjs-mf` was removed from Module Federation core.",
+      { package: "@module-federation/nextjs-mf", declared },
+      "Pin the published `@module-federation/*` versions this app uses, and plan a migration before adopting the next major release.",
+    );
   }),
   createRule("config/remote-capability-disabled", "error", (context) => {
     const config = mf(context);
@@ -2009,7 +2041,7 @@ export const builtInRules: DoctorRule[] = [
         context,
         "Vite uses a fixed module-parse timeout.",
         { seconds: vite.moduleParseTimeout },
-        "For large builds, prefer `moduleParseIdleTimeout` so active parsing does not end early.",
+        "For large builds, prefer `moduleParseIdleTimeout` so active parsing does not end early. Since `@module-federation/vite` 1.25.3 a timeout that leaves the shared map incomplete fails the build.",
       );
   }),
   createRule("vite/remotes-prefer-module", "warning", (context) => {
@@ -2139,7 +2171,7 @@ export const builtInRules: DoctorRule[] = [
         manualChunks: Boolean(viteConfig.manualChunks),
         codeSplittingGroups: Boolean(viteConfig.codeSplittingGroups),
       },
-      "Move general chunk tuning outside the federation runtime graph, or set `allowManualChunks: true` when the layout is proven safe.",
+      "Since `@module-federation/vite` 1.21.0 the plugin ignores object-form `manualChunks`, ignores `manualChunks` in Rolldown builds, and clamps `codeSplitting.groups` priorities below its own. Use the function form (Rollup) or `output.codeSplitting.groups` (Rolldown), or set `allowManualChunks: true` when the layout is proven safe.",
     );
   }),
   createRule("config/split-chunks-mf-runtime", "warning", (context) => {
@@ -2192,9 +2224,9 @@ export const builtInRules: DoctorRule[] = [
       return;
     report(
       context,
-      "`remoteHmr` is disabled in development.",
+      "`dev.remoteHmr` is disabled in development.",
       { remoteHmr: false },
-      "Enable `remoteHmr` for local Vite remotes when HMR across containers is desired.",
+      "Set `dev: { remoteHmr: true }` for local Vite remotes when HMR across containers is desired.",
     );
   }),
   createRule("vite/alias-share-bypass", "warning", (context) => {
@@ -2274,18 +2306,35 @@ export const builtInRules: DoctorRule[] = [
       "Use one simple directory name without slashes, for example `__mf__`. Nested paths collide with virtual module IDs.",
     );
   }),
+  createRule("vite/css-code-split-exposes", "warning", (context) => {
+    if (context.facts.bundler.name !== "vite") return;
+    const config = mf(context);
+    if (!config || config.vite?.bundleAllCSS || config.experiments?.hostProvidesAllShared) return;
+    if (context.facts.bundler.viteConfig?.cssCodeSplit !== false) return;
+    const exposes = Object.keys(config.exposes).filter(
+      (key) => config.exposeObjects?.[key]?.cssInjection !== "manual",
+    );
+    if (exposes.length === 0) return;
+    // Without emitted CSS there is nothing an expose could lose.
+    const stylesheets = context.facts.artifacts.emittedAssets.filter((asset) =>
+      asset.endsWith(".css"),
+    );
+    if (stylesheets.length === 0) return;
+    report(
+      context,
+      "Exposed modules can load without their CSS because `build.cssCodeSplit` is false.",
+      { exposes, stylesheets, cssCodeSplit: false },
+      "Set `build.cssCodeSplit: true`, or `bundleAllCSS: true` in the federation options. Vite library mode defaults `cssCodeSplit` to false.",
+    );
+  }),
   createRule("vite/ignore-origin", "info", (context) => {
     if (context.facts.bundler.name !== "vite") return;
     if (mf(context)?.vite?.ignoreOrigin !== true) return;
-    const viteConfig = context.facts.bundler.viteConfig;
-    // Origin fact absent (CLI partial) → skip; evidence bridge marks unknown.
-    if (!viteConfig || !("serverOrigin" in viteConfig)) return;
-    if (typeof viteConfig.serverOrigin === "string" && viteConfig.serverOrigin.length > 0) return;
     report(
       context,
-      "`ignoreOrigin` is enabled without a tested Vite `server.origin`.",
-      { ignoreOrigin: true, serverOrigin: viteConfig.serverOrigin ?? null },
-      "Set Vite `server.origin` to the public deployment base you tested, or turn `ignoreOrigin` off. Without an origin fact, proxy entry URLs can resolve against the wrong host.",
+      "`ignoreOrigin` is deprecated and has no effect.",
+      { ignoreOrigin: true },
+      "Remove `ignoreOrigin`. The Vite dev server always loads the remote entry from its own origin; set Vite `server.origin` when remote consumers need another public origin.",
     );
   }),
   createRule("config/transform-import-share-conflict", "warning", (context) => {
@@ -2560,6 +2609,8 @@ export const builtInRules: DoctorRule[] = [
   createRule("artifact/remote-entry-missing", "error", (context) => {
     const config = mf(context);
     if (!config || !context.facts.capabilities.emittedAssets) return;
+    // Import-map mode emits one entry per expose and no remoteEntry.
+    if (context.facts.bundler.name === "vite" && config.experiments?.hostProvidesAllShared) return;
     const expected =
       config.filename ?? context.facts.artifacts.manifest?.remoteEntry?.name ?? "remoteEntry.js";
     if (
@@ -2592,10 +2643,16 @@ export const builtInRules: DoctorRule[] = [
   }),
   createRule("doctor/partial-analysis", "warning", (context) => {
     const optionalArtifactDisabled = manifestExplicitlyDisabled(context);
+    // Import-map mode writes `mf-manifest.json` only.
+    const statsNotEmitted =
+      context.facts.bundler.name === "vite" &&
+      mf(context)?.experiments?.hostProvidesAllShared === true;
     const missing = Object.entries(context.facts.capabilities)
       .filter(
         ([name, value]) =>
-          !value && !(optionalArtifactDisabled && (name === "manifest" || name === "stats")),
+          !value &&
+          !(optionalArtifactDisabled && (name === "manifest" || name === "stats")) &&
+          !(statsNotEmitted && name === "stats"),
       )
       .map(([name]) => name)
       .sort();
@@ -2800,6 +2857,35 @@ export const builtInRules: DoctorRule[] = [
             kind: "risk",
           }),
         );
+  }),
+  createRule("shared/react-family-mismatch", "warning", (context) => {
+    // Singleton differences are reported per package by shared/singleton-risk.
+    const members = Object.entries(mf(context)?.shared ?? {}).filter(([key, shared]) =>
+      REACT_FAMILY_REQUESTS.has((shared.request ?? key).replace(/\/$/, "")),
+    );
+    if (members.length < 2) return;
+    const scopes = Object.fromEntries(
+      members.map(([key, shared]) => [key, [...scopeList(shared.shareScope)].sort().join(",")]),
+    );
+    const providers = Object.fromEntries(
+      members.map(([key, shared]) => [key, shared.import === false ? "host-only" : "local"]),
+    );
+    const differs = (values: Record<string, string>) => new Set(Object.values(values)).size > 1;
+    const fields = [
+      ...(differs(scopes) ? ["shareScope"] : []),
+      ...(differs(providers) ? ["import"] : []),
+    ];
+    if (fields.length === 0) return;
+    report(
+      context,
+      `React shared entries disagree on ${fields.map((field) => `\`${field}\``).join(" and ")}.`,
+      {
+        fields,
+        ...(differs(scopes) ? { shareScopes: scopes } : {}),
+        ...(differs(providers) ? { providers } : {}),
+      },
+      "Give `react`, `react-dom`, and their shared subpaths the same `shareScope` and `import` setting so the renderer and React come from one provider.",
+    );
   }),
   createRule("shared/eager-without-singleton", "warning", (context) => {
     for (const [name, shared] of Object.entries(mf(context)?.shared ?? {}))
