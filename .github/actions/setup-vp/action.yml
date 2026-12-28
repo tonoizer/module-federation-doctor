@@ -22,7 +22,10 @@ runs:
     # operations that intentionally remain outside Vite+'s task interface.
     - name: Enable the pinned package manager compatibility shim
       shell: bash
-      run: corepack enable pnpm
+      # The Playwright image ships a Node.js release without Corepack.
+      run: |
+        command -v corepack >/dev/null || npm install --global corepack@0.37.0
+        corepack enable pnpm
     - name: Install dependencies
       shell: bash
       run: vp install --frozen-lockfile

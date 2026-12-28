@@ -1,6 +1,7 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import fg from "fast-glob";
+import GithubSlugger from "github-slugger";
 
 const repository = path.resolve(import.meta.dirname, "..");
 const docsApp = path.join(repository, "apps", "docs");
@@ -56,7 +57,43 @@ async function resolveMarkdownTarget(sourceRoot, sourcePath, rawTarget) {
   return null;
 }
 
-async function rewriteMarkdownLinks(content, sourceRoot, sourcePath, generatedRoot, generatedPath) {
+async function headingAnchors(file) {
+  const content = await fs.readFile(file, "utf8").catch(() => null);
+  if (content === null) return [];
+  const slugger = new GithubSlugger();
+  const anchors = [];
+  let inFence = false;
+  for (const line of content.split("\n")) {
+    if (/^\s*```/.test(line)) inFence = !inFence;
+    const heading = inFence ? null : /^#{1,6}\s+(.+?)\s*$/.exec(line);
+    if (!heading) continue;
+    const text = heading[1].replace(/\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/[`*]/g, "");
+    anchors.push(slugger.slug(text));
+  }
+  return anchors;
+}
+
+// Translated pages keep the English anchors in their links, but their headings
+// get localized IDs. Point such a link at the heading in the same position.
+async function localizeAnchor(anchor, sourceRoot, targetPath, englishRoot) {
+  if (!anchor || sourceRoot === englishRoot) return anchor;
+  const localized = await headingAnchors(targetPath);
+  if (localized.includes(anchor)) return anchor;
+  const english = await headingAnchors(
+    path.join(englishRoot, path.relative(sourceRoot, targetPath)),
+  );
+  if (english.length !== localized.length) return anchor;
+  return localized[english.indexOf(anchor)] ?? anchor;
+}
+
+async function rewriteMarkdownLinks(
+  content,
+  sourceRoot,
+  sourcePath,
+  generatedRoot,
+  generatedPath,
+  englishRoot,
+) {
   const lines = content.split("\n");
   let inFence = false;
   for (let index = 0; index < lines.length; index += 1) {
@@ -71,6 +108,11 @@ async function rewriteMarkdownLinks(content, sourceRoot, sourcePath, generatedRo
     let rewritten = line;
     for (const match of matches.toReversed()) {
       const target = match[1];
+      if (target.startsWith("#")) {
+        const anchor = await localizeAnchor(target.slice(1), sourceRoot, sourcePath, englishRoot);
+        rewritten = `${rewritten.slice(0, match.index)}](#${anchor})${rewritten.slice(match.index + match[0].length)}`;
+        continue;
+      }
       const targetPath = await resolveMarkdownTarget(sourceRoot, sourcePath, target);
       if (!targetPath) continue;
       const relativeTarget = path
@@ -83,7 +125,13 @@ async function rewriteMarkdownLinks(content, sourceRoot, sourcePath, generatedRo
       const normalizedTarget = relativeTarget.startsWith(".")
         ? relativeTarget
         : `./${relativeTarget}`;
-      const hash = target.includes("#") ? `#${target.split("#").slice(1).join("#")}` : "";
+      const anchor = await localizeAnchor(
+        target.split("#").slice(1).join("#"),
+        sourceRoot,
+        targetPath,
+        englishRoot,
+      );
+      const hash = anchor ? `#${anchor}` : "";
       const replacement = `](${normalizedTarget}${hash})`;
       rewritten = `${rewritten.slice(0, match.index + 2)}${replacement.slice(2)}${rewritten.slice(match.index + match[0].length)}`;
     }
@@ -92,7 +140,7 @@ async function rewriteMarkdownLinks(content, sourceRoot, sourcePath, generatedRo
   return lines.join("\n");
 }
 
-async function copyTree(source, destination, label) {
+async function copyTree(source, destination, label, englishRoot) {
   await ensureDirectory(source, label);
   const sourcePublic = path.join(source, "public");
   await fs.cp(source, destination, {
@@ -111,6 +159,7 @@ async function copyTree(source, destination, label) {
       sourcePath,
       destination,
       generatedPath,
+      englishRoot,
     );
     await fs.writeFile(generatedPath, rewritten);
   }
@@ -119,15 +168,17 @@ async function copyTree(source, destination, label) {
 for (const language of ["en", "de"]) {
   for (const version of versions) {
     const isCurrent = version === currentVersion;
-    const source = isCurrent
-      ? language === "en"
-        ? sourceEnglish
-        : sourceGerman
-      : path.join(docsApp, "versions", version, language);
+    const englishRoot = isCurrent ? sourceEnglish : path.join(docsApp, "versions", version, "en");
+    const source =
+      language === "en"
+        ? englishRoot
+        : isCurrent
+          ? sourceGerman
+          : path.join(docsApp, "versions", version, language);
     const destination = useVersions
       ? path.join(generated, version, language)
       : path.join(generated, language);
-    await copyTree(source, destination, `${version} ${language} documentation`);
+    await copyTree(source, destination, `${version} ${language} documentation`, englishRoot);
   }
 }
 

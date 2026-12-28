@@ -13,17 +13,7 @@
   "workspaces": {
     ".": {
       "entry": [
-        "src/index.ts",
-        "src/cli.ts",
-        "src/vite.ts",
-        "src/nuxt.ts",
-        "src/rspack.ts",
-        "src/rsbuild.ts",
-        "src/webpack.ts",
-        "src/modern.ts",
-        "src/rules.ts",
-        "src/policy.ts",
-        "src/capture.ts",
+        // Published entries are derived from package.json.
         "test/**/*.{ts,mjs}",
         "scripts/**/*.{mjs,ts}",
       ],

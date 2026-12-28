@@ -11,17 +11,17 @@
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
-    "@module-federation/rsbuild-plugin": "2.9.2",
     "@mfdoctor-example/shared-ui": "workspace:*",
+    "@module-federation/rsbuild-plugin": "2.9.7",
     "react": "catalog:",
     "react-dom": "catalog:"
   },
   "devDependencies": {
+    "@rsbuild/core": "2.3.10",
+    "@rsbuild/plugin-react": "2.1.1",
     "@tonoizer/mfdoctor": "workspace:*",
-    "@rsbuild/core": "2.1.8",
-    "@rsbuild/plugin-react": "2.1.0",
-    "@types/react": "19.2.17",
-    "@types/react-dom": "19.2.3",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
     "typescript": "5.9.3"
   }
 }

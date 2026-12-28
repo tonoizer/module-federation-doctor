@@ -8,11 +8,11 @@
     "clean": "node -e \"import('node:fs').then(fs=>fs.rmSync('dist',{recursive:true,force:true}))\""
   },
   "dependencies": {
-    "@module-federation/enhanced": "2.9.2"
+    "@module-federation/enhanced": "2.9.7"
   },
   "devDependencies": {
-    "@tonoizer/mfdoctor": "workspace:*",
-    "@rspack/cli": "2.1.5",
-    "@rspack/core": "2.1.5"
+    "@rspack/cli": "2.3.7",
+    "@rspack/core": "2.3.7",
+    "@tonoizer/mfdoctor": "workspace:*"
   }
 }
