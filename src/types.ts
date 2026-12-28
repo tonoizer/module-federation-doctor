@@ -688,57 +688,62 @@ export interface DoctorRule {
   check(context: RuleContext): void | DoctorFinding[] | Promise<void | DoctorFinding[]>;
 }
 
+type ExposesObjectLike = Record<string, string | string[] | Record<string, unknown>>;
+
+type RemotesObjectLike = Record<
+  string,
+  | string
+  | string[]
+  | {
+      alias?: string;
+      name?: string;
+      entry?: string;
+      external?: string | string[];
+      type?: string;
+      version?: string;
+      entryGlobalName?: string;
+      shareScope?: string | string[];
+    }
+>;
+
+type SharedObjectLike = Record<
+  string,
+  | string
+  | {
+      singleton?: boolean;
+      eager?: boolean;
+      strictVersion?: boolean;
+      requiredVersion?: string | false;
+      version?: string | false;
+      import?: string | false;
+      shareKey?: string;
+      request?: string;
+      /** Path that redirects shared package resolution. */
+      packagePath?: string;
+      /** Webpack/Enhanced compilation layer for the shared module. */
+      layer?: string;
+      /** Webpack/Enhanced issuer layer that this share matches. */
+      issuerLayer?: string;
+      allowNodeModulesSuffixMatch?: boolean;
+      shareScope?: string | string[];
+      treeShaking?:
+        | boolean
+        | {
+            mode?: "server-calc" | "runtime-infer";
+            usedExports?: string[];
+          };
+    }
+>;
+
 export interface ModuleFederationConfigLike {
   name?: string;
   filename?: string;
   library?: { type?: string; name?: unknown };
   remoteType?: string;
   shareScope?: string | string[];
-  exposes?: Record<string, string | string[] | Record<string, unknown>>;
-  remotes?: Record<
-    string,
-    | string
-    | {
-        alias?: string;
-        name?: string;
-        entry?: string;
-        external?: string | string[];
-        type?: string;
-        version?: string;
-        entryGlobalName?: string;
-        shareScope?: string | string[];
-      }
-  >;
-  shared?:
-    | string[]
-    | Record<
-        string,
-        | string
-        | {
-            singleton?: boolean;
-            eager?: boolean;
-            strictVersion?: boolean;
-            requiredVersion?: string | false;
-            version?: string | false;
-            import?: string | false;
-            shareKey?: string;
-            request?: string;
-            /** Path that redirects shared package resolution. */
-            packagePath?: string;
-            /** Webpack/Enhanced compilation layer for the shared module. */
-            layer?: string;
-            /** Webpack/Enhanced issuer layer that this share matches. */
-            issuerLayer?: string;
-            allowNodeModulesSuffixMatch?: boolean;
-            shareScope?: string | string[];
-            treeShaking?:
-              | boolean
-              | {
-                  mode?: "server-calc" | "runtime-infer";
-                  usedExports?: string[];
-                };
-          }
-      >;
+  exposes?: ExposesObjectLike | Array<string | ExposesObjectLike>;
+  remotes?: RemotesObjectLike | Array<string | RemotesObjectLike>;
+  shared?: SharedObjectLike | Array<string | SharedObjectLike>;
   runtimePlugins?: Array<string | [string, Record<string, unknown>]>;
   getPublicPath?: string;
   implementation?: string;

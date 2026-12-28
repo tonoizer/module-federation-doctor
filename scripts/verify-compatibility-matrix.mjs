@@ -74,7 +74,8 @@ for (const cell of matrix.unitContracts) {
 
 const vitePlus = process.platform === "win32" ? "vp.cmd" : "vp";
 for (const test of new Set(matrix.unitContracts.map((cell) => cell.test))) {
-  const result = spawnSync(vitePlus, ["exec", "vitest", "run", test], {
+  // Use the runner bundled with Vite+ so its configuration hooks have the matching Vitest API.
+  const result = spawnSync(vitePlus, ["test", "run", test], {
     cwd: root,
     encoding: "utf8",
     shell: process.platform === "win32",

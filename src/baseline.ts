@@ -137,7 +137,8 @@ export function applyBaseline(
     const entry = baseline.entries.find((item) => entryMatchesFinding(item, finding));
     if (!entry) return finding;
     matched += 1;
-    unused.delete(entryKey(entry));
+    for (const item of baseline.entries)
+      if (entryMatchesFinding(item, finding)) unused.delete(entryKey(item));
     return {
       ...finding,
       suppressed: true as const,
@@ -185,6 +186,8 @@ export function updateBaseline(existing: BaselineFile, findings: DoctorFinding[]
   const byKey = new Map(existing.entries.map((entry) => [entryKey(entry), entry]));
   for (const finding of findings) {
     if (finding.ruleId === "doctor/stale-baseline") continue;
+    // Fingerprint-only entries already cover the finding and may carry its reason.
+    if (existing.entries.some((entry) => entryMatchesFinding(entry, finding))) continue;
     const entry: BaselineEntry = {
       fingerprint: finding.fingerprint,
       ruleId: finding.ruleId,

@@ -418,6 +418,42 @@ describe("confirmed audit bugs", () => {
     expect(sarif.runs[0]?.invocations[0]?.executionSuccessful).toBe(false);
   });
 
+  it("gives every SARIF result a location so code scanning displays it", async () => {
+    const output = await tempRoot("mfdoctor-sarif-location-");
+    const finding = {
+      schemaVersion: 1 as const,
+      ruleId: "config/name-required",
+      severity: "error" as const,
+      message: "missing",
+      project: "demo",
+      evidence: {},
+    };
+    const report = {
+      schemaVersion: 1,
+      summary: { projects: 1, info: 0, warnings: 0, errors: 2 },
+      findings: [
+        { ...finding, fingerprint: "a" },
+        { ...finding, fingerprint: "b", location: { path: "src/a.ts" } },
+      ],
+    } as unknown as DoctorReport;
+    await writeReports(projectFacts("demo"), report, output, ["sarif"]);
+    const sarif = JSON.parse(await fs.readFile(path.join(output, "results.sarif"), "utf8")) as {
+      runs: Array<{ results: Array<{ locations: unknown[] }> }>;
+    };
+    const locations = (uri: string) => [
+      { physicalLocation: { artifactLocation: { uri }, region: { startLine: 1 } } },
+    ];
+    expect(sarif.runs[0]?.results.map((item) => item.locations)).toEqual([
+      locations("package.json"),
+      locations("src/a.ts"),
+    ]);
+  });
+
+  it("rejects empty --baseline= and --out= values", () => {
+    expect(() => parseArgs(["check", "--baseline="])).toThrow("--baseline needs a file path");
+    expect(() => parseArgs(["baseline", "generate", "--out="])).toThrow("--out needs a file path");
+  });
+
   it("does not let --glob consume a following flag", () => {
     expect(() => parseArgs(["federation", "--workspace", "--glob", "--format", "json"])).toThrow(
       "--glob needs a pattern",
