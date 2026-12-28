@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 
+import { realpathSync } from "node:fs";
 import path from "node:path";
-import { pathToFileURL } from "node:url";
+import { fileURLToPath } from "node:url";
 import fg from "fast-glob";
 import { loadConfig } from "unconfig";
 import {
@@ -417,6 +418,7 @@ export function parseArgs(argv: string[]): Parsed {
       index += 1;
     } else if (value?.startsWith("--baseline=")) {
       parsed.baseline = value.slice("--baseline=".length);
+      if (!parsed.baseline) throw usageError("--baseline needs a file path.", { command });
     } else if (value === "--out" || value === "-o") {
       const next = argv[index + 1];
       if (!next || next.startsWith("-"))
@@ -425,6 +427,7 @@ export function parseArgs(argv: string[]): Parsed {
       index += 1;
     } else if (value?.startsWith("--out=")) {
       parsed.outPath = value.slice("--out=".length);
+      if (!parsed.outPath) throw usageError("--out needs a file path.", { command });
     } else if (value?.startsWith("-")) throw unknownOptionError(command, value);
     else if (command === "federation" || command === "workspace") {
       if (parsed.workspace) parsed.roots.push(value ?? "");
@@ -953,5 +956,14 @@ export async function main(argv = process.argv.slice(2)): Promise<number> {
   }
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href)
-  process.exitCode = await main();
+/** npm links `node_modules/.bin/mfdoctor` to this file, so compare real paths. */
+function isCliEntry(entry: string | undefined): boolean {
+  if (!entry) return false;
+  try {
+    return realpathSync(entry) === realpathSync(fileURLToPath(import.meta.url));
+  } catch {
+    return false;
+  }
+}
+
+if (isCliEntry(process.argv[1])) process.exitCode = await main();
