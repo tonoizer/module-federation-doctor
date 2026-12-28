@@ -3,16 +3,6 @@
 import { realpathSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import fg from "fast-glob";
-import { loadConfig } from "unconfig";
-import {
-  generateBaseline,
-  loadBaseline,
-  parseBaseline,
-  pruneBaseline,
-  updateBaseline,
-  writeBaselineFile,
-} from "./baseline.js";
 import {
   buildAgentPrompt,
   findPromptTarget,
@@ -23,18 +13,7 @@ import {
   resolveDiagnosticsPromptLimitFromEnv,
   writeDiagnosticsDump,
 } from "./agent-prompt.js";
-import { analyze, analyzeFederation, isAnalysisIncomplete } from "./engine.js";
-import { resolvePrompt } from "./config.js";
-import {
-  EvidenceReaderError,
-  readEvidenceFile,
-  reportFromEvaluations,
-  reportFromV2Evaluations,
-} from "./evidence-reader.js";
-import { probeManifest } from "./probe.js";
-import { compareManifests, formatCompareTerminal, writeCompareReports } from "./compare.js";
-import { analyzeRuntime } from "./runtime-trace.js";
-import { ruleCatalog } from "./rules.js";
+import { EvidenceReaderError } from "./errors.js";
 import { loadCliCapabilities } from "./capabilities.js";
 import {
   commandUsage,
@@ -56,7 +35,9 @@ import type {
   OutputFormat,
 } from "./types.js";
 import { stableStringify } from "./utils.js";
-import { discoverWorkspaceProjectsWithBudget } from "./workspace.js";
+
+// Analysis modules are imported inside the command that needs them, so
+// `--version`, `--help`, and usage errors do not pay to load every rule.
 
 interface Parsed {
   command:
@@ -467,6 +448,7 @@ function parseFormats(value: string): OutputFormat[] {
 }
 
 async function configAt(root: string): Promise<DoctorOptions> {
+  const { loadConfig } = await import("unconfig");
   const doctor = await loadConfig<DoctorOptions>({
     sources: [{ files: "mfdoctor.config" }],
     cwd: root,
@@ -484,10 +466,11 @@ async function configAt(root: string): Promise<DoctorOptions> {
  * Merge CLI prompt flags with config / CI defaults.
  * `--prompt` forces on; `--no-prompt` forces off; otherwise config + CI detection.
  */
-function resolveCliPrompt(
+async function resolveCliPrompt(
   parsed: Pick<Parsed, "prompt" | "forcePrompt" | "ci">,
   config: DoctorOptions,
-): boolean {
+): Promise<boolean> {
+  const { resolvePrompt } = await import("./config.js");
   const prompt = parsed.forcePrompt ? true : !parsed.prompt ? false : config.prompt;
   const mode = parsed.ci ? "ci" : config.mode;
   return resolvePrompt({
@@ -497,6 +480,8 @@ function resolveCliPrompt(
 }
 
 async function loadReport(reportPath: string): Promise<DoctorReport> {
+  const { readEvidenceFile, reportFromEvaluations, reportFromV2Evaluations } =
+    await import("./evidence-reader.js");
   const document = await readEvidenceFile(reportPath, { fileLabel: reportPath });
   const isReportGraph = document.graph.assertions.some(
     (assertion) => assertion.predicate === "doctor.capabilities",
@@ -571,6 +556,14 @@ async function runBaseline(parsed: Parsed): Promise<number> {
   const reportPath = path.resolve(cwd, parsed.reportPath ?? DEFAULT_REPORT);
   const outPath = path.resolve(cwd, parsed.outPath ?? DEFAULT_BASELINE_OUT);
   try {
+    const {
+      generateBaseline,
+      loadBaseline,
+      parseBaseline,
+      pruneBaseline,
+      updateBaseline,
+      writeBaselineFile,
+    } = await import("./baseline.js");
     const findings = (await loadReport(reportPath)).findings;
     if (action === "generate") {
       const baseline = generateBaseline(findings);
@@ -656,6 +649,7 @@ async function runFederationAnalysis(
   noWrite = false,
   requireComplete = false,
 ): Promise<number> {
+  const { analyzeFederation, isAnalysisIncomplete } = await import("./engine.js");
   const strict = requireComplete || config.requireComplete === true;
   if (files.length === 0 && !workspaceDiagnostics?.length && !isAnalysisIncomplete(analysis)) {
     return writeCliError(noProjectReportsError("federation", { strict }));
@@ -663,7 +657,7 @@ async function runFederationAnalysis(
   const outputDirectory = path.resolve(process.cwd(), ".mf/doctor");
   // CLI --no-score / --no-prompt win; --prompt force-enables over config / CI default.
   const showScore = score !== false && config.score !== false;
-  const showPrompt = resolveCliPrompt({ prompt, forcePrompt, ci }, config);
+  const showPrompt = await resolveCliPrompt({ prompt, forcePrompt, ci }, config);
   const result = await analyzeFederation(files, {
     ...(formats || stdoutJson
       ? {
@@ -729,6 +723,8 @@ export async function main(argv = process.argv.slice(2)): Promise<number> {
       );
     }
     try {
+      const { compareManifests, formatCompareTerminal, writeCompareReports } =
+        await import("./compare.js");
       const result = await compareManifests(parsed.urls, {
         ...(parsed.timeoutMs === undefined ? {} : { timeoutMs: parsed.timeoutMs }),
         ...(parsed.maxBytes === undefined ? {} : { maxBytes: parsed.maxBytes }),
@@ -756,6 +752,7 @@ export async function main(argv = process.argv.slice(2)): Promise<number> {
       );
     }
     try {
+      const { probeManifest } = await import("./probe.js");
       const result = await probeManifest(parsed.url, {
         ...(parsed.timeoutMs === undefined ? {} : { timeoutMs: parsed.timeoutMs }),
         ...(parsed.maxBytes === undefined ? {} : { maxBytes: parsed.maxBytes }),
@@ -768,6 +765,7 @@ export async function main(argv = process.argv.slice(2)): Promise<number> {
     }
   }
   if (parsed.command === "rules") {
+    const { ruleCatalog } = await import("./rules.js");
     const catalog = ruleCatalog();
     if (parsed.ruleId) {
       const rule = catalog.find((item) => item.id === parsed.ruleId);
@@ -799,6 +797,7 @@ export async function main(argv = process.argv.slice(2)): Promise<number> {
             ),
           );
         }
+        const { discoverWorkspaceProjectsWithBudget } = await import("./workspace.js");
         const discovery = await discoverWorkspaceProjectsWithBudget({
           roots: parsed.roots,
           ...(parsed.globs.length > 0 ? { globs: parsed.globs } : {}),
@@ -836,6 +835,7 @@ export async function main(argv = process.argv.slice(2)): Promise<number> {
           ),
         );
       }
+      const { default: fg } = await import("fast-glob");
       const files = await fg(parsed.patterns, { absolute: true, onlyFiles: true });
       return await runFederationAnalysis(
         files,
@@ -877,10 +877,12 @@ export async function main(argv = process.argv.slice(2)): Promise<number> {
         );
       }
       const patterns = parsed.patterns.length > 0 ? parsed.patterns : [DEFAULT_RUNTIME_PROJECTS];
+      const { default: fg } = await import("fast-glob");
       const files = await fg(patterns, { absolute: true, onlyFiles: true, cwd: root });
       if (files.length === 0) throw noProjectReportsError("runtime");
       const formats = parsed.formats;
       const outputDirectory = path.resolve(root, ".mf/doctor");
+      const { analyzeRuntime } = await import("./runtime-trace.js");
       const result = await analyzeRuntime({
         tracePath: path.resolve(root, tracePath),
         projectFiles: files,
@@ -894,7 +896,8 @@ export async function main(argv = process.argv.slice(2)): Promise<number> {
           : {}),
         ...(parsed.verbose ? { quiet: false, printLog: { success: true } } : {}),
         score: parsed.score !== false && config.score !== false,
-        prompt: parsed.stdoutJson && !parsed.forcePrompt ? false : resolveCliPrompt(parsed, config),
+        prompt:
+          parsed.stdoutJson && !parsed.forcePrompt ? false : await resolveCliPrompt(parsed, config),
       });
       if (parsed.diagnosticsDir || config.diagnosticsDir) {
         const dump = resolveDiagnosticsDir(root, parsed.diagnosticsDir ?? config.diagnosticsDir!);
@@ -949,6 +952,7 @@ export async function main(argv = process.argv.slice(2)): Promise<number> {
     }
     if (parsed.stdoutJson && !parsed.forcePrompt) options.prompt = false;
     if (parsed.baseline) options.baseline = parsed.baseline;
+    const { analyze } = await import("./engine.js");
     const result = await analyze(options);
     return result.exitCode;
   } catch (error) {
