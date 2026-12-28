@@ -8,7 +8,7 @@ import {
   declaredViteFederationConfig,
 } from "./declared-federation-config.js";
 import { analyzeBuild, type TerminalSession } from "./engine.js";
-import type { BuildDiagnostics } from "./collect.js";
+import type { BuildDiagnostics, EmittedFiles } from "./collect.js";
 import type {
   AnalysisResult,
   BuildOutputInput,
@@ -83,6 +83,8 @@ export type CompilerLike = {
   name?: string;
   /** Public webpack / Rspack flag: true for `watch` and dev-server compilers. */
   watchMode?: boolean;
+  /** Public webpack / Rspack property. Dev servers replace it with a memory file system. */
+  outputFileSystem?: unknown;
   hooks: {
     afterEmit: {
       tapPromise: (name: string, fn: (compilation: CompilationLike) => Promise<void>) => void;
@@ -584,6 +586,42 @@ function compilerOutputRoot(compiler: CompilerLike): string | undefined {
   return relative.startsWith("[external]/") ? undefined : normalizePath(relative);
 }
 
+type OutputFileSystemLike = {
+  stat: (
+    file: string,
+    done: (error: unknown, stat?: { size?: unknown; isFile?: () => boolean }) => void,
+  ) => void;
+  readFile: (file: string, done: (error: unknown, content?: string | Uint8Array) => void) => void;
+};
+
+function compilerEmittedFiles(
+  compiler: CompilerLike,
+  root: string,
+  paths: string[],
+): EmittedFiles | undefined {
+  const files = compiler.outputFileSystem as Partial<OutputFileSystemLike> | null | undefined;
+  if (typeof files?.stat !== "function" || typeof files.readFile !== "function") return undefined;
+  const { stat, readFile } = files as OutputFileSystemLike;
+  return {
+    paths,
+    size: (file) =>
+      new Promise((resolve) => {
+        stat.call(files, path.resolve(root, file), (error, result) => {
+          const size = error || result?.isFile?.() !== true ? undefined : Number(result.size);
+          resolve(Number.isSafeInteger(size) ? size : undefined);
+        });
+      }),
+    read: (file) =>
+      new Promise((resolve) => {
+        readFile.call(files, path.resolve(root, file), (error, content) => {
+          if (error || content === undefined) resolve(undefined);
+          else
+            resolve(typeof content === "string" ? content : Buffer.from(content).toString("utf8"));
+        });
+      }),
+  };
+}
+
 type RsbuildStatsJsonLike = {
   assets?: Array<{ name?: unknown }>;
   children?: unknown[];
@@ -769,7 +807,7 @@ export function attachDoctorAfterEmit(
   if (!configured.root) configured.root = compiler.context;
   const terminal: TerminalSession = { watch: true };
   compiler.hooks.afterEmit.tapPromise("ModuleFederationDoctor", async (compilation) => {
-    const diagnostics = {
+    const diagnostics: BuildDiagnostics = {
       ...collectCompilerDiagnostics(compiler),
       ...extraDiagnostics,
     };
@@ -780,6 +818,10 @@ export function attachDoctorAfterEmit(
       modernContext,
     );
     const emittedAssets = prefixedEmittedAssets(output);
+    const emittedFiles = output.outputRoot
+      ? compilerEmittedFiles(compiler, configured.root ?? compiler.context, emittedAssets)
+      : undefined;
+    if (emittedFiles) diagnostics.emittedFiles = emittedFiles;
     const watching = compiler.watchMode === true;
     const result = await analyzeBuild(
       configured,

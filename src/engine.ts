@@ -556,7 +556,11 @@ async function runAnalysis(
           .map((output) => output.outputRoot)
           .filter((value): value is string => Boolean(value))
       : undefined;
-    const collected = await collectProjectAnalysis(resolvedOptions, boundedRoots);
+    const collected = await collectProjectAnalysis(
+      resolvedOptions,
+      boundedRoots,
+      diagnostics?.emittedFiles,
+    );
     facts = collected.facts;
     const sourceTexts = collected.sourceTexts;
     if (emittedAssets)

@@ -29,6 +29,10 @@ In watch mode a policy failure is reported as an error, and the watcher keeps
 running so the next edit can fix it. A rebuild with unchanged findings prints one
 line instead of the whole report. Report files are always updated.
 
+The webpack and Rspack dev servers keep their output in memory. mfdoctor reads the
+manifest and stats from there, so a leftover `dist` folder does not matter. The
+Rsbuild dev server is not analyzed.
+
 ## Adapters
 
 - **Vite, Rolldown-integrated Vite, or Vite Plus:** `@tonoizer/mfdoctor/vite`

@@ -59,6 +59,7 @@ async function readReport(root: string) {
     project: (await read("project.json")) as {
       moduleFederation?: { name?: string; filename?: string };
       capabilities: { config: boolean; manifest: boolean; stats: boolean };
+      artifacts: { manifest?: { name?: string } };
       builds: Array<{ outputRoot?: string; targetKind?: string }>;
     },
     report: (await read("report.json")) as { findings: Array<{ ruleId: string }> },
@@ -397,6 +398,69 @@ describe("Vite app builds", () => {
     expect(plugin.buildApp.order).toBe("post");
     await expect(plugin.buildApp.handler()).rejects.toThrow("mfdoctor policy failed");
     expect(printedReports()).toBe(1);
+  });
+});
+
+describe("dev server output in memory", () => {
+  const manifest = JSON.stringify({ id: "current", name: "current", exposes: [], shared: [] });
+
+  async function emitFrom(root: string, files: Record<string, string>) {
+    const plugin = raw(
+      webpackDoctor.raw,
+      { root, moduleFederation: { name: "current" }, output: { formats: ["json"] } },
+      "webpack",
+    );
+    let emit: ((compilation: unknown) => Promise<void>) | undefined;
+    const content = (file: string) => files[path.relative(path.join(root, "dist"), file)];
+    plugin.webpack!({
+      context: root,
+      watchMode: true,
+      options: { output: { path: path.join(root, "dist") } },
+      outputFileSystem: {
+        stat: (file: string, done: (error: unknown, stat?: unknown) => void) => {
+          const value = content(file);
+          if (value === undefined) done(new Error("ENOENT"));
+          else done(null, { size: Buffer.byteLength(value), isFile: () => true });
+        },
+        readFile: (file: string, done: (error: unknown, value?: Buffer) => void) =>
+          done(null, Buffer.from(content(file)!)),
+      },
+      hooks: { afterEmit: { tapPromise: (_: string, fn: typeof emit) => (emit = fn) } },
+    } as never);
+    await emit!({
+      assets: { "mf-manifest.json": {}, "mf-stats.json": {}, "main.js": {} },
+      errors: [],
+    });
+    const { project, report } = await readReport(root);
+    return { project, rules: report.findings.map((finding) => finding.ruleId) };
+  }
+
+  it("reads the manifest and stats through the compiler", async () => {
+    const root = await makeRoot();
+    const { project, rules } = await emitFrom(root, {
+      "mf-manifest.json": manifest,
+      "mf-stats.json": "{}",
+    });
+    expect(rules).not.toContain("doctor/partial-analysis");
+    expect(project.capabilities).toMatchObject({ manifest: true, stats: true });
+    expect(project.artifacts.manifest?.name).toBe("current");
+  });
+
+  it("prefers the current output over a stale file on disk", async () => {
+    const root = await makeRoot({
+      "dist/mf-manifest.json": manifest.replaceAll("current", "stale"),
+    });
+    const { project } = await emitFrom(root, {
+      "mf-manifest.json": manifest,
+      "mf-stats.json": "{}",
+    });
+    expect(project.artifacts.manifest?.name).toBe("current");
+  });
+
+  it("still reports partial analysis when the output has no manifest", async () => {
+    const root = await makeRoot();
+    const { rules } = await emitFrom(root, {});
+    expect(rules).toContain("doctor/partial-analysis");
   });
 });
 
