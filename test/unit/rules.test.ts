@@ -328,9 +328,9 @@ describe("built-in rules", () => {
     expect(findings).toEqual([]);
   });
 
-  it("accepts Nuxt's official Vite federation adapter", async () => {
+  it.each(["vite", "rspack"])("accepts Nuxt's official %s federation adapter", async (name) => {
     const facts = {
-      bundler: { name: "vite", mode: "ci" },
+      bundler: { name, mode: "ci" },
       dependencies: { declared: { "@module-federation/nuxt": "0.1.0" } },
     } as unknown as ProjectFacts;
     const findings: Array<
@@ -3676,6 +3676,32 @@ describe("promise and script remote types", () => {
       },
     };
   }
+
+  it("does not call a promise remote an invalid entry", async () => {
+    const facts = baseFacts();
+    facts.moduleFederation!.remotes = {
+      lazy: {
+        name: "lazy",
+        entry: "promise new Promise((resolve) => { resolve({}); })",
+        shareScope: ["default"],
+      },
+      broken: { name: "broken", entry: "nope", shareScope: ["default"] },
+    };
+    const findings = await run("config/remote-entry-invalid", facts);
+    expect(findings.map((item) => item.evidence.name)).toEqual(["broken"]);
+  });
+
+  it("checks the URL behind a scoped remote name for plain HTTP", async () => {
+    const facts = baseFacts();
+    facts.moduleFederation!.remotes = {
+      cart: {
+        name: "@acme/cart",
+        entry: "@acme/cart@http://cdn.example.com/remoteEntry.js",
+        shareScope: ["default"],
+      },
+    };
+    expect(await run("config/remote-http-insecure", facts)).toHaveLength(1);
+  });
 
   it("warns when a promise remote has no asyncStartup or bootstrap", async () => {
     const facts = baseFacts();

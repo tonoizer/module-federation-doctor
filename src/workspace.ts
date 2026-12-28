@@ -11,6 +11,7 @@ import {
 } from "./analysis-budgets.js";
 import { workspaceRootForProjects } from "./monorepo-identity.js";
 import { mapBounded } from "./async-map.js";
+import { splitRemoteEntry } from "./normalize.js";
 import { compareCodePoint, relativePath } from "./utils.js";
 
 /** Default discovery for mfdoctor project facts under each app. */
@@ -826,9 +827,7 @@ const EXTERNAL_REMOTE_ENTRY = /^(?:[a-z][a-z\d+.-]*:|\/\/|[\\/])/i;
 /** True for URL/absolute remotes, including NormalizedRemote `name@url` shorthands. */
 function isExternalRemoteEntry(entry: string): boolean {
   if (EXTERNAL_REMOTE_ENTRY.test(entry)) return true;
-  const separator = entry.indexOf("@");
-  if (separator <= 0) return false;
-  return EXTERNAL_REMOTE_ENTRY.test(entry.slice(separator + 1).trim());
+  return EXTERNAL_REMOTE_ENTRY.test(splitRemoteEntry(entry).url.trim());
 }
 
 function expectedParticipantsForEnvelope(
@@ -852,11 +851,9 @@ function expectedParticipantsForEnvelope(
       let remoteName = key;
       let entry: string | undefined;
       if (typeof value === "string") {
-        const separator = value.indexOf("@");
-        if (separator > 0) {
-          remoteName = value.slice(0, separator).trim() || key;
-          entry = value.slice(separator + 1).trim();
-        } else entry = value.trim();
+        const shorthand = splitRemoteEntry(value.trim());
+        remoteName = shorthand.name ?? key;
+        entry = shorthand.url.trim();
       } else {
         const remote = asJsonRecord(value);
         remoteName = stringValue(remote?.name) ?? key;

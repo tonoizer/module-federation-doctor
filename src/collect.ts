@@ -1508,6 +1508,43 @@ export function sumAssetSizes(
   return found > 0 ? total : undefined;
 }
 
+/**
+ * Add the names that a custom `manifest.fileName` produces. Upstream derives the
+ * stats name from it: core appends `-stats` (`getManifestFileName` in
+ * `packages/sdk`), and the Vite plugin does too, except that `mf-manifest`
+ * becomes `mf-stats`.
+ */
+function withConfiguredArtifactNames(
+  names: ResolvedDoctorOptions["artifactNames"],
+  manifests: unknown[],
+): ResolvedDoctorOptions["artifactNames"] {
+  const manifest = new Set(names.manifest);
+  const stats = new Set(names.stats);
+  for (const value of manifests) {
+    if (!value || typeof value !== "object") continue;
+    const { fileName } = value as { fileName?: unknown };
+    if (typeof fileName !== "string") continue;
+    const base = path.posix.basename(normalizePath(fileName)).replace(/\.json$/, "");
+    if (!base || base === "..") continue;
+    manifest.add(`${base}.json`);
+    stats.add(`${base}-stats.json`);
+    if (base === "mf-manifest") stats.add("mf-stats.json");
+  }
+  return { manifest: [...manifest], stats: [...stats] };
+}
+
+/**
+ * Files of the current build, read through the compiler's own output file
+ * system. Dev servers keep the output in memory, where the disk has either
+ * nothing or a stale file from an earlier build. Paths are project-relative.
+ */
+export interface EmittedFiles {
+  paths: string[];
+  /** Byte size, or undefined when the compiler cannot provide the file. */
+  size: (file: string) => Promise<number | undefined>;
+  read: (file: string) => Promise<string | undefined>;
+}
+
 async function collectArtifacts(
   root: string,
   names: ResolvedDoctorOptions["artifactNames"],
@@ -1515,6 +1552,7 @@ async function collectArtifacts(
   tracker?: AnalysisBudgetTracker,
   analysisCache?: AnalysisContentCache,
   cacheIdentity?: string,
+  emittedFiles?: EmittedFiles,
 ): Promise<ArtifactFacts> {
   const validateName = (name: string): string => {
     if (!name || path.isAbsolute(name) || path.win32.isAbsolute(name) || /^[A-Za-z]:/.test(name))
@@ -1573,21 +1611,29 @@ async function collectArtifacts(
   };
   const records: ArtifactRecord[] = [];
   const artifact: ArtifactFacts = { records, emittedAssets: [] };
-  const preflight = await mapBounded([...new Set(candidates)].sort(), async (file) => {
-    const relative = normalizePath(file);
+  const emittedPaths = new Set(emittedFiles?.paths.map(normalizePath));
+  const files = [...new Set([...candidates.map(normalizePath), ...emittedPaths])].sort();
+  const preflight = await mapBounded(files, async (file) => {
+    const relative = file;
     const kinds = kindsFor(relative);
     if (kinds.length === 0) return undefined;
     const real = await fs.realpath(path.join(root, file)).catch(() => undefined);
-    if (!real || (path.relative(rootReal, real) || ".").startsWith("..")) return undefined;
+    if (real && (path.relative(rootReal, real) || ".").startsWith("..")) return undefined;
+    if (emittedFiles && emittedPaths.has(file)) {
+      const bytes = await emittedFiles.size(file);
+      if (bytes !== undefined) return { file, relative, kinds, bytes, emitted: true };
+    }
+    if (!real) return undefined;
     const stat = await fs.stat(path.join(root, file)).catch(() => undefined);
     if (!stat || !stat.isFile() || !Number.isSafeInteger(stat.size) || stat.size < 0)
       return undefined;
-    return { file, relative, kinds, bytes: stat.size };
+    return { file, relative, kinds, bytes: stat.size, emitted: false };
   });
   const selected: Array<{
     file: string;
     relative: string;
     kinds: ArtifactKind[];
+    emitted: boolean;
     reservedBytes: number;
   }> = [];
   for (const candidate of preflight) {
@@ -1600,8 +1646,13 @@ async function collectArtifacts(
       continue;
     selected.push({ ...candidate, reservedBytes: candidate.bytes });
   }
-  const contents = await mapBounded(selected, async ({ file, reservedBytes }) => {
+  const contents = await mapBounded(selected, async ({ file, emitted, reservedBytes }) => {
     if (tracker && !tracker.checkWallTime()) return { kind: "skipped" as const };
+    if (emitted) {
+      const value = await emittedFiles?.read(file);
+      if (value === undefined) return { kind: "read-failed" as const };
+      return { kind: "read" as const, value, bytes: Buffer.byteLength(value, "utf8") };
+    }
     const read = readUtf8AfterStatSize(path.join(root, file), reservedBytes);
     if (read === undefined) return { kind: "read-failed" as const };
     return { kind: "read" as const, value: read.source, bytes: read.bytes };
@@ -2228,6 +2279,7 @@ export async function collectProjectFacts(
 export async function collectProjectAnalysis(
   options: ResolvedDoctorOptions,
   boundedRoots?: string[],
+  emittedFiles?: EmittedFiles,
 ): Promise<CollectedProject> {
   const packageJson = await readPackage(options.root);
   const declared = {
@@ -2248,11 +2300,15 @@ export async function collectProjectAnalysis(
   const cacheIdentity = createAnalysisCacheIdentity(options);
   const artifacts = await collectArtifacts(
     options.root,
-    options.artifactNames,
+    withConfiguredArtifactNames(
+      options.artifactNames,
+      descriptors.map((descriptor) => descriptor.config.manifest),
+    ),
     boundedRoots,
     tracker,
     options.analysisCache,
     cacheIdentity,
+    emittedFiles,
   );
   const normalizedInstances = descriptors.flatMap((descriptor) => {
     const normalized = normalizeModuleFederation(descriptor.config, { bundler: options.bundler });
@@ -2465,6 +2521,8 @@ export interface BuildDiagnostics {
   splitChunks?: import("./types.js").SplitChunksFacts;
   /** Public `source.transformImport` library names when the adapter observed config. */
   transformImportLibraries?: string[];
+  /** Set when the adapter can read the output through the compiler. */
+  emittedFiles?: EmittedFiles;
 }
 
 function buildOutputOrderKey(output: BuildOutputInput): string {

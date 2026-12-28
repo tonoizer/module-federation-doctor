@@ -749,7 +749,7 @@ const DISCOVERY_CONTRACT = {
     name: "workspace-federation-gate",
     uses: "tonoizer/module-federation-doctor/.github/actions/workspace-federation-gate",
     pinToTag:
-      "Pin uses: to a release tag (for example @v1.1.0). Do not pin to @main for production workflows.",
+      "Pin uses: to a release tag (for example @2.0.5). Do not pin to @main for production workflows.",
   },
   networkPolicy: {
     offlineByDefault: true,

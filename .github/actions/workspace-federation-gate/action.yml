@@ -48,7 +48,7 @@ inputs:
   package-spec:
     description: >-
       npm package specifier installed when install is true (for example
-      @tonoizer/mfdoctor@1.1.0).
+      @tonoizer/mfdoctor@<version>).
     required: false
     default: "@tonoizer/mfdoctor"
   upload-sarif:

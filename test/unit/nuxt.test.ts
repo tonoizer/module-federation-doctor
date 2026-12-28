@@ -18,6 +18,8 @@ afterEach(async () => {
 
 function nuxtContext(version: "3" | "4") {
   const callbacks: Array<(config: { plugins?: unknown[] }) => void> = [];
+  const rspackCallbacks: Array<(configs: Array<{ name?: string; plugins?: unknown[] }>) => void> =
+    [];
   const hooks: string[] = [];
   const context: NuxtModuleContext = {
     options:
@@ -32,12 +34,13 @@ function nuxtContext(version: "3" | "4") {
               },
             },
           },
-    hook(name, callback) {
+    hook: ((name: string, callback: never) => {
       hooks.push(name);
-      callbacks.push(callback);
-    },
+      if (name === "rspack:config") rspackCallbacks.push(callback);
+      else callbacks.push(callback);
+    }) as NuxtModuleContext["hook"],
   };
-  return { context, callbacks, hooks };
+  return { context, callbacks, rspackCallbacks, hooks };
 }
 
 describe("Nuxt adapter", () => {
@@ -55,13 +58,32 @@ describe("Nuxt adapter", () => {
 
     expect(typeof module).toBe("function");
     module({}, context);
-    expect(hooks).toEqual(["vite:extendConfig"]);
+    expect(hooks).toEqual(["vite:extendConfig", "rspack:config"]);
     expect(callbacks).toHaveLength(1);
 
     const config: { plugins?: unknown[] } = {};
     callbacks[0]!(config);
     expect(config.plugins).toHaveLength(1);
     expect(config.plugins?.[0]).toMatchObject({ name: "module-federation-doctor" });
+  });
+
+  it("adds one plugin to the client compiler of the Rspack builder", () => {
+    const { context, rspackCallbacks } = nuxtContext("4");
+    createNuxtDoctorModule()({}, context);
+
+    const server = { name: "server", plugins: [] as unknown[] };
+    const client: { name: string; plugins?: unknown[] } = { name: "client" };
+    rspackCallbacks[0]!([client, server]);
+    rspackCallbacks[0]!([client, server]);
+    expect(client.plugins).toHaveLength(1);
+    expect(client.plugins?.[0]).toMatchObject({ name: "module-federation-doctor" });
+    expect(server.plugins).toEqual([]);
+  });
+
+  it("leaves the in-memory Rspack dev server alone", () => {
+    const { context, hooks } = nuxtContext("4");
+    createNuxtDoctorModule()({}, { ...context, options: { ...context.options, dev: true } });
+    expect(hooks).toEqual(["vite:extendConfig"]);
   });
 
   it("reads the Nuxt 4 module federation config when no explicit config is passed", async () => {
@@ -95,7 +117,7 @@ describe("Nuxt adapter", () => {
       context,
     );
 
-    expect(hooks).toEqual(["vite:extendConfig"]);
+    expect(hooks).toEqual(["vite:extendConfig", "rspack:config"]);
     const config: { plugins?: Array<{ name?: string }> } = { plugins: [] };
     callbacks[0]!(config);
     expect(config.plugins).toHaveLength(1);

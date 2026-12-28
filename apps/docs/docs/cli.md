@@ -431,7 +431,7 @@ jobs:
       # Production build for each host/remote that registers an mfdoctor adapter.
       - run: pnpm run build
 
-      - uses: tonoizer/module-federation-doctor/.github/actions/workspace-federation-gate@1.1.0
+      - uses: tonoizer/module-federation-doctor/.github/actions/workspace-federation-gate@2.0.5
         with:
           roots: .
           cli: pnpm exec mfdoctor
@@ -440,11 +440,13 @@ jobs:
 
 npm or Yarn work the same way: install with `npm ci` / `yarn install --frozen-lockfile`,
 build with your usual script, then set `cli: npx mfdoctor` or `cli: yarn mfdoctor`.
+With npm, use a version newer than 2.0.5. In 2.0.5 and earlier, the command that npm
+links exits 0 without running any check.
 
 The Action **requires** a runnable `mfdoctor` / `@tonoizer/mfdoctor` CLI (via the
 `cli` input). Missing CLI is a hard failure. If the job has not installed the
 package yet, set `install: true` (optionally with `package-spec:
-@tonoizer/mfdoctor@1.1.0`).
+@tonoizer/mfdoctor@<version>`).
 
 `upload-sarif` defaults to `true` and needs `permissions.security-events: write`.
 If that permission is missing, the Action fails with an actionable error instead
