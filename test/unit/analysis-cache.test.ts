@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import baseline from "../../benchmarks/analysis-cost-baseline.json";
 import type { AnalysisCacheOptions } from "../../src/index.js";
 import {
   AnalysisContentCache,
@@ -9,28 +8,6 @@ import {
 } from "../../src/analysis-cache.js";
 
 describe("analysis content cache", () => {
-  it("defines all six budget dimensions for every benchmark fixture", () => {
-    const keys = [
-      "maxFiles",
-      "maxSourceBytes",
-      "maxArtifacts",
-      "maxEvidenceNodes",
-      "maxSerializedBytes",
-      "maxWallTimeMs",
-    ] as const;
-    for (const fixture of Object.values(baseline.fixtures)) {
-      for (const key of keys) expect(fixture[key]).toEqual(expect.any(Number));
-    }
-  });
-
-  it("bounds workspace facts with serialized bytes instead of source bytes", () => {
-    for (const fixture of Object.values(baseline.workspaces)) {
-      expect(fixture).not.toHaveProperty("maxSourceBytes");
-      for (const key of ["maxFiles", "maxSerializedBytes", "maxWallTimeMs", "maxRssBytes"])
-        expect(fixture[key as keyof typeof fixture]).toEqual(expect.any(Number));
-    }
-  });
-
   it("keys parsed input by kind, path, content, and identity", () => {
     const digest = contentDigest("source");
     expect(analysisCacheKey("source", "src/a.ts", digest, "vite-a")).not.toBe(

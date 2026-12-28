@@ -9,11 +9,11 @@
 
 ## Problem
 
-Without `remoteHmr`, local Vite remotes miss cross-container hot updates.
+Without `dev.remoteHmr`, local Vite remotes miss cross-container hot updates.
 
 ## So beheben Sie das Problem
 
-Enable `remoteHmr` in development profiles when remotes/exposes are active.
+Set `dev: { remoteHmr: true }` in development profiles when remotes/exposes are active.
 
 Suppress or retarget with `rules["vite/remote-hmr-dev"]` set to `"off"` or a severity, see [Suppressions and allowlists](../../suppressions.md).
 

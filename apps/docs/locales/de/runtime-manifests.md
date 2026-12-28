@@ -23,9 +23,9 @@ and type metadata.
 Consumers can use it for dynamic type hints, preloading, and DevTools data.
 
 The exact upstream shapes live in
-[manifest types](https://github.com/module-federation/core/blob/641a0b6edc0f30865586e7d021522bfa27051c4c/packages/sdk/src/types/manifest.ts)
+[manifest types](https://github.com/module-federation/core/blob/3fa5fd96decf0aeb1bae12e55ea02a37dbcff051/packages/sdk/src/types/manifest.ts)
 and
-[stats types](https://github.com/module-federation/core/blob/641a0b6edc0f30865586e7d021522bfa27051c4c/packages/sdk/src/types/stats.ts).
+[stats types](https://github.com/module-federation/core/blob/3fa5fd96decf0aeb1bae12e55ea02a37dbcff051/packages/sdk/src/types/stats.ts).
 
 mfdoctor records:
 
@@ -181,9 +181,9 @@ The runtime caches manifest fetches and emits `RUNTIME-013` when required
 manifest fields are missing.
 
 See the upstream
-[snapshot types](https://github.com/module-federation/core/blob/641a0b6edc0f30865586e7d021522bfa27051c4c/packages/sdk/src/types/snapshot.ts)
+[snapshot types](https://github.com/module-federation/core/blob/3fa5fd96decf0aeb1bae12e55ea02a37dbcff051/packages/sdk/src/types/snapshot.ts)
 and
-[snapshot loader](https://github.com/module-federation/core/blob/641a0b6edc0f30865586e7d021522bfa27051c4c/packages/runtime-core/src/plugins/snapshot/SnapshotHandler.ts).
+[snapshot loader](https://github.com/module-federation/core/blob/3fa5fd96decf0aeb1bae12e55ea02a37dbcff051/packages/runtime-core/src/plugins/snapshot/SnapshotHandler.ts).
 
 ## Observability
 

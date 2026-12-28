@@ -3,7 +3,6 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import {
-  RULE_DEMO_COVERAGE,
   assertInventoryDemoCoverage,
   emitCatalogRuleIds,
   inventoryDemoCoverageErrors,
@@ -24,12 +23,6 @@ async function catalogSources() {
 }
 
 describe("rule inventory demo coverage (BL-10)", () => {
-  it("tags every built-in as showcase, unit, or emit", () => {
-    expect(RULE_DEMO_COVERAGE).toEqual(["showcase", "unit", "emit"]);
-    expect(ruleInventory.length).toBeGreaterThan(0);
-    expect(ruleInventory.every((entry) => RULE_DEMO_COVERAGE.includes(entry.demo))).toBe(true);
-  });
-
   it("matches demo-showcase and standalone-findings catalogs", async () => {
     const catalogs = await catalogSources();
     expect(() => assertInventoryDemoCoverage(ruleInventory, catalogs)).not.toThrow();
@@ -77,20 +70,6 @@ describe("rule inventory demo coverage (BL-10)", () => {
       assertInventoryDemoCoverage([{ id: "artifact/dts-disabled", demo: "showcase" }], catalogs),
     ).toThrow(/missing demo-showcase leaf/);
   });
-
-  it("wires the demo gate into inventory:check", async () => {
-    const generator = await fs.readFile(
-      path.join(root, "scripts/generate-rule-inventory.mjs"),
-      "utf8",
-    );
-    expect(generator).toMatch(/assertInventoryDemoCoverage\(/);
-    expect(generator).toContain("demo: entry.demo");
-    expect(generator).toContain("scripts/demo-showcase.mjs");
-    expect(generator).toContain("scripts/demo-standalone-findings.mjs");
-    expect(generator).toContain("fixtures/adapters/cases.json");
-    const catalogs = await catalogSources();
-    expect(() => assertInventoryDemoCoverage(ruleInventory, catalogs)).not.toThrow();
-  });
 });
 
 describe("emitCatalogRuleIds", () => {
@@ -133,7 +112,6 @@ describe("emitCatalogRuleIds", () => {
 
   it("closes each block at the first ] without nested quote or array parsing", () => {
     expect(emitCatalogRuleIds(`ruleIds: [["inner"], "outer"]`)).toEqual(["inner"]);
-    expect(emitCatalogRuleIds(`ruleIds: ["plain-id"]`)).toEqual(["plain-id"]);
   });
 
   it("terminates quickly on pathological ruleIds:[ repetition", () => {

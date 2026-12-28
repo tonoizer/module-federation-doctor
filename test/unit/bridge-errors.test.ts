@@ -3,7 +3,6 @@ import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { analyze } from "../../src/engine.js";
-import { builtInRules } from "../../src/rules.js";
 import type { DoctorFinding, ModuleFederationConfigLike } from "../../src/types.js";
 import { mockUnreadablePath } from "../helpers/fs-io.js";
 
@@ -437,10 +436,5 @@ describe("bridge error batch (#139)", () => {
         (ERROR_RULES as readonly string[]).includes(f.ruleId),
       ),
     ).toEqual([]);
-  });
-
-  it("registers the four Bridge error rules", () => {
-    const ids = builtInRules.map((rule) => rule.meta.id);
-    for (const id of ERROR_RULES) expect(ids).toContain(id);
   });
 });

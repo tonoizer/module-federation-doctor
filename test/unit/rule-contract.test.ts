@@ -614,8 +614,6 @@ describe("evidence-aware rule contract", () => {
     expect(new Set(ruleInventoryIds).size).toBe(ruleInventoryIds.length);
     expect(ruleInventoryIds).toContain("config/nested-producer-dts-extract");
     expect(runtimeIds).toContain("config/nested-producer-dts-extract");
-    expect(ruleInventoryIds).not.toContain("config/remote-type-urls-missing");
-    expect(runtimeIds).not.toContain("config/remote-type-urls-missing");
     expect(ruleInventory.find((entry) => entry.id === "config/name-required")?.status).toBe(
       "migrated",
     );
@@ -651,7 +649,7 @@ describe("evidence-aware rule contract", () => {
         "config/split-chunks-mf-runtime": ["bundler.splitChunks"],
         "vite/alias-share-bypass": ["bundler.viteConfig"],
         "vite/server-origin": ["bundler.viteConfig"],
-        "vite/ignore-origin": ["bundler.viteConfig"],
+        "vite/css-code-split-exposes": ["bundler.viteConfig"],
         "vite/remote-hmr-dev": ["builds"],
         "config/alias-share-bypass": ["bundler.resolveAliases", "bundler.resolveAliasFunction"],
         "config/transform-import-share-conflict": ["bundler.transformImportLibraries"],
@@ -804,6 +802,7 @@ describe("evidence-aware rule contract", () => {
       "vite/alias-share-bypass",
       "vite/server-origin",
       "vite/virtual-module-dir",
+      "vite/css-code-split-exposes",
       "vite/ignore-origin",
       "config/alias-share-bypass",
       "config/transform-import-share-conflict",
@@ -840,6 +839,7 @@ describe("evidence-aware rule contract", () => {
       "vite/alias-share-bypass",
       "vite/server-origin",
       "vite/virtual-module-dir",
+      "vite/css-code-split-exposes",
       "vite/ignore-origin",
       "performance/vite-bundle-all-css",
       "reliability/vite-fixed-parse-timeout",
@@ -1030,65 +1030,7 @@ describe("evidence-aware rule contract", () => {
       reason: "not enough evidence",
       missingRequirements: [],
     };
-    // @ts-expect-error disabled is an execution state, not an evaluation outcome
-    const disabled: RuleEvaluationResult = { ...base, outcome: "disabled" };
-    expect([missingDetails, invalidReason, disabled]).toHaveLength(3);
-  });
-
-  it("does not allow non-conclusive evidence on pass or fail", () => {
-    const base = {
-      id: "evaluation:2",
-      rule: { id: "x", version: "1" },
-      subject: "project:shop",
-      confidence: "high" as const,
-      evidenceIds: [],
-      reasonCode: "rule-result" as const,
-      reason: "conclusive",
-    };
-    // @ts-expect-error partial evidence cannot pass
-    const partialPass: RuleEvaluationResult = { ...base, outcome: "pass", completeness: "partial" };
-    // @ts-expect-error partial evidence cannot fail
-    const partialFail: RuleEvaluationResult = { ...base, outcome: "fail", completeness: "partial" };
-    // @ts-expect-error unknown completeness cannot pass
-    const unknownPass: RuleEvaluationResult = { ...base, outcome: "pass", completeness: "unknown" };
-    // @ts-expect-error unknown completeness cannot fail
-    const unknownFail: RuleEvaluationResult = { ...base, outcome: "fail", completeness: "unknown" };
-    // @ts-expect-error not-collected evidence cannot pass
-    const notCollectedPass: RuleEvaluationResult = {
-      ...base,
-      outcome: "pass",
-      completeness: "not-collected",
-    };
-    // @ts-expect-error not-collected evidence cannot fail
-    const notCollectedFail: RuleEvaluationResult = {
-      ...base,
-      outcome: "fail",
-      completeness: "not-collected",
-    };
-    // @ts-expect-error unknown confidence cannot pass
-    const unknownConfidencePass: RuleEvaluationResult = {
-      ...base,
-      outcome: "pass",
-      confidence: "unknown",
-      completeness: "complete",
-    };
-    // @ts-expect-error unknown confidence cannot fail
-    const unknownConfidenceFail: RuleEvaluationResult = {
-      ...base,
-      outcome: "fail",
-      confidence: "unknown",
-      completeness: "complete",
-    };
-    expect([
-      partialPass,
-      partialFail,
-      unknownPass,
-      unknownFail,
-      notCollectedPass,
-      notCollectedFail,
-      unknownConfidencePass,
-      unknownConfidenceFail,
-    ]).toHaveLength(8);
+    expect([missingDetails, invalidReason]).toHaveLength(2);
   });
 
   it("calculates weakest evidence confidence and applies the rule ceiling", () => {

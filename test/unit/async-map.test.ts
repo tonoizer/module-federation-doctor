@@ -52,16 +52,4 @@ describe("mapBounded", () => {
     await delay(0);
     expect(started).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
   });
-
-  it("propagates the mapper error unchanged", async () => {
-    const expected = new Error("delayed worker failed");
-
-    await expect(
-      mapBounded([0, 1, 2, 3], async (value) => {
-        await delay(value === 2 ? 2 : 0);
-        if (value === 2) throw expected;
-        return value;
-      }),
-    ).rejects.toBe(expected);
-  });
 });

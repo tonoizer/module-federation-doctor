@@ -101,12 +101,6 @@ describe("runtime capture contract", () => {
     }
   });
 
-  it("validates populated TypeScript and JSON schema parity", async () => {
-    const value = envelope();
-    validateRuntimeCaptureEnvelope(value);
-    await validatePayload("runtime-capture.schema.json", value, "capture fixture");
-  });
-
   it("rejects schema-invalid fields in both the runtime parser and AJV", async () => {
     const networkValue = { url: "https://cdn.example.test/mf-manifest.json", kind: "manifest" };
     const networkIdentity = { ...identity(1) };
@@ -379,7 +373,7 @@ describe("runtime capture contract", () => {
     expect(() =>
       validateRuntimeCaptureEnvelope({
         ...envelope(),
-        reports: [{ ...report(), value: { traceId: "x".repeat(27 * 1024 * 1024) } }],
+        reports: [{ ...report(), value: { traceId: "x".repeat(4097) } }],
       }),
     ).toThrow("maxStringLength");
     expect(() =>

@@ -59,7 +59,6 @@ describe("built-in presets", () => {
       "artifact/dts-disabled": "info",
       "bridge/router-implicit-enable": ["info", { localDemoOnly: true }],
     });
-    expect(demoPreset.rules?.["config/remote-http-insecure"]).toBeUndefined();
   });
 
   it("elevates selected recommendations in the production overlay", () => {

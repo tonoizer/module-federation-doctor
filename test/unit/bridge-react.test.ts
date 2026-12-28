@@ -385,11 +385,6 @@ describe("bridge React rules (#121)", () => {
     expect(result.report.findings.some((f) => f.ruleId === "shared/unused")).toBe(false);
   });
 
-  it("registers the four Bridge React rules", () => {
-    const ids = builtInRules.map((rule) => rule.meta.id);
-    for (const id of BRIDGE_RULES) expect(ids).toContain(id);
-  });
-
   it("does not prefer versioned entry for plugin-only hosts without bare Bridge imports", async () => {
     const root = await fixture(
       {

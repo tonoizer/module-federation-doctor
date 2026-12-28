@@ -105,8 +105,7 @@ fixtures tests already use:
   registered in `scripts/demo-showcase.mjs` (`dir` or `pattern`, `ruleId`,
   `expectedExit`). Match a sibling: `mfdoctor.config.ts`, `package.json`, and
   `src/` for `check`; `*.project.json` for `federation`; `trace.json` plus
-  `*.project.json` for `runtime`. `test/unit/showcase-catalog.test.ts` locks
-  that catalog.
+  `*.project.json` for `runtime`. `vp run test:demos` runs that catalog.
 - Saved emit facts and multi-app trees live under `fixtures/<topic>/`.
   Workspace gates use `fixtures/workspaces/<name>/<app>/.mf/doctor/project.json`
   (`fixtures/workspaces/README.md`). Point a `test/unit` or `test/integration`

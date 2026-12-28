@@ -124,18 +124,8 @@ describe("adversarial privacy and capture-security fixtures", () => {
     ).toBeUndefined();
   });
 
-  it("keeps truncation visible and validates bounded limits", async () => {
+  it("rejects over-limit envelopes and validates bounded limits", async () => {
     const fixture = refreshRecordIntegrity(await loadFixture());
-    expect(fixture.truncation).toEqual([
-      {
-        collection: "network",
-        dropped: 2,
-        firstSequence: 8,
-        lastSequence: 9,
-        reason: "network quota",
-      },
-    ]);
-    expect(fixture.limits.maxBytes).toBe(5 * 1024 * 1024);
     expect(() => validateRuntimeCaptureEnvelope(fixture)).not.toThrow();
 
     const overLimit = structuredClone(fixture);

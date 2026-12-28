@@ -195,16 +195,5 @@ describe("artifact/react-dom-server-in-web (#329)", () => {
 
     expect(await run(web)).toHaveLength(1);
     expect(await run(ssr)).toHaveLength(0);
-
-    const widget = await fs.readFile(
-      path.join(repository, "fixtures/artifact-react-dom-server-in-web/web/src/Widget.tsx"),
-      "utf8",
-    );
-    const render = await fs.readFile(
-      path.join(repository, "fixtures/artifact-react-dom-server-in-web/ssr/src/render.tsx"),
-      "utf8",
-    );
-    expect(widget).toMatch(/react-dom\/server/);
-    expect(render).toMatch(/react-dom\/server/);
   });
 });

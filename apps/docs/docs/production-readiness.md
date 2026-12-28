@@ -29,12 +29,12 @@ impact, a concrete fix, and upstream evidence.
 ## Important distinctions
 
 Core/Rspack/Rsbuild options come from the
-[Module Federation plugin types](https://github.com/module-federation/core/blob/641a0b6edc0f30865586e7d021522bfa27051c4c/packages/sdk/src/types/plugins/ModuleFederationPlugin.ts).
+[Module Federation plugin types](https://github.com/module-federation/core/blob/3fa5fd96decf0aeb1bae12e55ea02a37dbcff051/packages/sdk/src/types/plugins/ModuleFederationPlugin.ts).
 They include runtime plugins, manifest, DTS, async startup, external runtime,
 snapshot optimization, and shared tree shaking.
 
 Vite has its own integration and extra options. Its
-[normalized option type](https://github.com/module-federation/vite/blob/321d7db8a4b2a1764b3a7cdc16246222d97231ac/src/utils/normalizeModuleFederationOptions.ts)
+[normalized option type](https://github.com/module-federation/vite/blob/f10368d185dbfc7d45b87f9cedcf117ea675d601/src/utils/normalizeModuleFederationOptions.ts)
 adds `publicPath`, `bundleAllCSS`, parser timeouts, injection location, SSR
 externals, and direct runtime capability flags. A mfdoctor rule says when it is
 Vite-only; it does not pretend the setting exists in every bundler.

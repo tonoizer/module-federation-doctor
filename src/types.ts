@@ -128,6 +128,8 @@ export interface ViteBundlerConfigFacts {
   manualChunks?: boolean;
   /** True when Rolldown/Vite Plus `codeSplitting.groups` is configured. */
   codeSplittingGroups?: boolean;
+  /** Resolved `build.cssCodeSplit` when the adapter observed it. */
+  cssCodeSplit?: boolean;
   /** Static string `resolve.alias` entries only (object form; function aliases skipped). */
   resolveAliases?: Record<string, string>;
   /**
@@ -194,8 +196,7 @@ export interface NormalizedShared {
    */
   packagePath?: string;
   /**
-   * Webpack/Enhanced share layer (`SharedConfig.layer` at
-   * module-federation/core@641a0b6). Isolates the provided module into a
+   * Webpack/Enhanced share layer (`SharedConfig.layer`). Isolates the provided module into a
    * compilation layer. Vite has no equivalent and ignores the key.
    */
   layer?: string;
@@ -218,16 +219,19 @@ export interface NormalizedToggle {
 }
 
 /**
- * Object-form expose metadata. Confirmed SDK `ExposesConfig` keys are `import`
- * and `name` (module-federation/core@641a0b6). Extra keys are preserved as
- * unknown fields rather than treated as a documented don't-expose / filter API.
+ * Object-form expose metadata. Extra keys are preserved as unknown fields rather
+ * than treated as a documented don't-expose / filter API.
  */
 export interface NormalizedExposeObject {
   /** First confirmed `import` target when present. */
   import?: string;
   /** Custom chunk name (`ExposesConfig.name`), not the public expose key. */
   name?: string;
-  /** Keys other than confirmed `import` / `name`. */
+  /** Webpack-family build layer (`ExposesConfig.layer`). */
+  layer?: string;
+  /** Where `@module-federation/vite` applies this expose's CSS (default `head`). */
+  cssInjection?: "head" | "manual";
+  /** Keys outside the confirmed upstream expose options. */
   unknownFields?: Record<string, unknown>;
 }
 
@@ -272,6 +276,8 @@ export interface NormalizedMFConfig {
     asyncStartup: boolean;
     externalRuntime: boolean;
     provideExternalRuntime: boolean;
+    /** Vite import-map mode: the host owns every shared package and no remoteEntry is emitted. */
+    hostProvidesAllShared?: boolean;
     disableSnapshot?: boolean;
     disableRemote?: boolean;
     disableShared?: boolean;
@@ -297,8 +303,8 @@ export interface NormalizedMFConfig {
     disableShared?: boolean;
     disableSnapshot?: boolean;
     ssrExternals: string[];
-    ssrEntryLoader?: string;
-    remoteHmr?: boolean;
+    ssrEntryLoader?: string | Record<string, unknown>;
+    remoteHmr?: boolean | "full-reload";
   };
   /** Bridge plugin options (`enableBridgeRouter`, etc.). Preserved from raw MF config. */
   bridge?: {
@@ -754,6 +760,7 @@ export interface ModuleFederationConfigLike {
     asyncStartup?: boolean;
     externalRuntime?: boolean;
     provideExternalRuntime?: boolean;
+    hostProvidesAllShared?: boolean;
     optimization?: {
       disableSnapshot?: boolean;
       disableRemote?: boolean;
@@ -778,8 +785,10 @@ export interface ModuleFederationConfigLike {
   disableShared?: boolean;
   disableSnapshot?: boolean;
   ssrExternals?: string[];
-  ssrEntryLoader?: string;
-  remoteHmr?: boolean;
+  /** Loader options object (@module-federation/vite >=1.22.0); older configs used a string. */
+  ssrEntryLoader?: string | Record<string, unknown>;
+  /** @deprecated Not an upstream option. Use `dev.remoteHmr`. */
+  remoteHmr?: boolean | "full-reload";
   /** Bridge plugin options (`enableBridgeRouter`, deprecated flags, …). */
   bridge?: {
     enableBridgeRouter?: boolean;

@@ -116,10 +116,11 @@ const DEFAULT_LIMITS: Required<CanonicalConfigLimits> = {
 };
 const COLLECTIONS = new Set(["exposes", "remotes", "shared"]);
 /**
- * Confirmed SDK `SharedConfig` keys (module-federation/core@641a0b6) plus
- * mfdoctor `packagePath`. `layer` / `issuerLayer` are webpack-family.
+ * Confirmed SDK `SharedConfig` keys plus `@module-federation/vite` additions and
+ * mfdoctor `packagePath`. `layer` / `issuerLayer` are webpack-family. The checked
+ * upstream commits are in `fixtures/upstream-baseline.json`.
  */
-const KNOWN_SHARED_CONFIG_KEYS = new Set([
+export const KNOWN_SHARED_CONFIG_KEYS = new Set([
   "eager",
   "exclude",
   "include",
@@ -137,9 +138,10 @@ const KNOWN_SHARED_CONFIG_KEYS = new Set([
   "strictVersion",
   "version",
   "allowNodeModulesSuffixMatch",
+  "suppressMissingImportWarning",
   "treeShaking",
 ]);
-const KNOWN_FIELDS = new Set([
+export const KNOWN_FIELDS = new Set([
   "name",
   "filename",
   "library",
@@ -169,6 +171,7 @@ const KNOWN_FIELDS = new Set([
   "moduleParseTimeout",
   "moduleParseIdleTimeout",
   "varFilename",
+  "ssrFilename",
   "target",
   "disableRemote",
   "disableShared",

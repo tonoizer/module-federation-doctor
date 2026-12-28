@@ -1,18 +1,19 @@
 # `vite/ignore-origin`
 
-- Category: **reliability**
+- Category: **tooling**
 - Default severity: **info**
 
 ## Issue
 
-`ignoreOrigin` changes proxy entry origin behavior. Without a tested Vite `server.origin`, remote URLs can resolve against the wrong host.
+`ignoreOrigin` is deprecated in `@module-federation/vite` and has no effect: the dev server always loads the remote entry from its own origin.
 
 ## How to fix it
 
-Set Vite `server.origin` to the public deployment base you tested, or turn `ignoreOrigin` off. CLI/config-only analysis without a plugin origin fact stays unknown rather than claiming a pass.
+Remove `ignoreOrigin`. Set Vite `server.origin` when remote consumers need another public origin.
 
 Suppress or retarget with `rules["vite/ignore-origin"]` set to `"off"` or a severity, see [Suppressions and allowlists](../../suppressions.md).
 
 ## Sources
 
 - [Official source](https://github.com/module-federation/vite)
+- [Official source](https://github.com/module-federation/vite/pull/1740)

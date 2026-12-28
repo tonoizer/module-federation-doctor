@@ -106,6 +106,7 @@
           "properties": {
             "manualChunks": { "type": "boolean" },
             "codeSplittingGroups": { "type": "boolean" },
+            "cssCodeSplit": { "type": "boolean" },
             "resolveAliases": { "$ref": "#/$defs/stringMap" },
             "serverOrigin": { "type": ["string", "null"] },
             "serverPort": { "type": "integer", "minimum": 0 }
