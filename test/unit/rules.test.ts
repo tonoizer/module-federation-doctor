@@ -3677,6 +3677,32 @@ describe("promise and script remote types", () => {
     };
   }
 
+  it("does not call a promise remote an invalid entry", async () => {
+    const facts = baseFacts();
+    facts.moduleFederation!.remotes = {
+      lazy: {
+        name: "lazy",
+        entry: "promise new Promise((resolve) => { resolve({}); })",
+        shareScope: ["default"],
+      },
+      broken: { name: "broken", entry: "nope", shareScope: ["default"] },
+    };
+    const findings = await run("config/remote-entry-invalid", facts);
+    expect(findings.map((item) => item.evidence.name)).toEqual(["broken"]);
+  });
+
+  it("checks the URL behind a scoped remote name for plain HTTP", async () => {
+    const facts = baseFacts();
+    facts.moduleFederation!.remotes = {
+      cart: {
+        name: "@acme/cart",
+        entry: "@acme/cart@http://cdn.example.com/remoteEntry.js",
+        shareScope: ["default"],
+      },
+    };
+    expect(await run("config/remote-http-insecure", facts)).toHaveLength(1);
+  });
+
   it("warns when a promise remote has no asyncStartup or bootstrap", async () => {
     const facts = baseFacts();
     facts.moduleFederation!.remotes = promiseRemote();

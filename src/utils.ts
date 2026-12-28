@@ -55,22 +55,72 @@ export function stableStringify(value: unknown, space?: number): string {
   return JSON.stringify(stableValue(value), null, space);
 }
 
+/**
+ * Project-facts maps whose keys are package names, expose paths, remote aliases,
+ * or file paths. A key such as `js-cookie` there names a thing, not a secret.
+ */
+const NAME_KEYED_FACTS = new Set([
+  "assetSizes",
+  "declared",
+  "deepImportFiles",
+  "exposeObjects",
+  "exposes",
+  "installed",
+  "remotes",
+  "resolveAliases",
+  "shared",
+]);
+
+/** Matches `root` only as a whole path, never inside a URL or a longer directory name. */
+function rootPattern(root: string): RegExp | undefined {
+  const trimmed = root.replace(/[\\/]+$/, "");
+  if (!trimmed || /^[A-Za-z]:$/.test(trimmed)) return undefined;
+  const escaped = trimmed.replace(/[\\^$.*+?()[\]{}|/]/g, "\\$&");
+  return new RegExp(
+    `(?<![\\p{L}\\p{N}_.~%\\-\\]]|:\\/)${escaped}(?![\\p{L}\\p{N}_-]|\\.[\\p{L}\\p{N}_])`,
+    "gu",
+  );
+}
+
+let cachedRoot: { root: string; pattern: RegExp | undefined } | undefined;
+
+function stripRoot(value: string, root: string): string {
+  if (!value.includes(root)) return value;
+  if (cachedRoot?.root !== root) cachedRoot = { root, pattern: rootPattern(root) };
+  return cachedRoot.pattern ? value.replace(cachedRoot.pattern, ".") : value;
+}
+
 export function redact(value: unknown, root?: string, key = ""): unknown {
+  return redactValue(value, root, key, false);
+}
+
+/** Redact project facts while keeping package, expose, and remote names readable. */
+export function redactFacts<T>(facts: T, root?: string): T {
+  return redactValue(facts, root, "", true) as T;
+}
+
+function redactValue(
+  value: unknown,
+  root: string | undefined,
+  key: string,
+  facts: boolean,
+): unknown {
   if (SECRET_KEY.test(key)) return "[REDACTED]";
   if (typeof value === "string") {
     let result = value
       .replace(CREDENTIAL_URL, "$1[REDACTED]@")
       .replace(SECRET_QUERY, "$1[REDACTED]")
       .replace(BEARER_TOKEN, "Bearer [REDACTED]");
-    if (root) result = result.replaceAll(root, ".");
+    if (root) result = stripRoot(result, root);
     return result;
   }
-  if (Array.isArray(value)) return value.map((item) => redact(item, root));
+  if (Array.isArray(value)) return value.map((item) => redactValue(item, root, "", facts));
   if (value && typeof value === "object") {
+    const namedChildren = facts && NAME_KEYED_FACTS.has(key);
     return Object.fromEntries(
       Object.entries(value as Record<string, unknown>).map(([childKey, item]) => [
         childKey,
-        redact(item, root, childKey),
+        redactValue(item, root, namedChildren ? "" : childKey, facts),
       ]),
     );
   }

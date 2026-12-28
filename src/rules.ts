@@ -54,7 +54,12 @@ import {
   findingDetails,
   type FindingDetailsAttachment,
 } from "./finding-details.js";
-import { cleanSharedRange, packageName as npmPackageName, publicExposeKeys } from "./normalize.js";
+import {
+  cleanSharedRange,
+  packageName as npmPackageName,
+  publicExposeKeys,
+  splitRemoteEntry,
+} from "./normalize.js";
 import { findShareRewriteOverlaps } from "./share-rewrite.js";
 import { duplicateFederationInstanceGroups } from "./federation-instance.js";
 import { enhancedRemotesMissingStats } from "./run-status.js";
@@ -636,13 +641,6 @@ function syncSharedPackagesInSource(
   return [...found].sort();
 }
 
-function remoteEntryUrl(entry: string): string {
-  const separator = entry.indexOf("@");
-  return separator > 0 && !entry.startsWith("//") && !entry.slice(0, separator).includes("://")
-    ? entry.slice(separator + 1)
-    : entry;
-}
-
 function isLoopbackRemoteUrl(url: string): boolean {
   const candidate = url.startsWith("//") ? `http:${url}` : url;
   try {
@@ -659,7 +657,7 @@ function isLoopbackRemoteUrl(url: string): boolean {
 type DemoRemoteClassification = "known-local" | "external" | "unknown";
 
 function classifyDemoRemote(entry: string): DemoRemoteClassification {
-  const url = remoteEntryUrl(entry).trim();
+  const url = splitRemoteEntry(entry).url.trim();
   if (!url) return "unknown";
   if (url.startsWith("//")) return isLoopbackRemoteUrl(url) ? "known-local" : "external";
   if (/^[a-z][a-z\d+.-]*:\/\//i.test(url)) {
@@ -1151,6 +1149,8 @@ export const builtInRules: DoctorRule[] = [
     for (const [name, remote] of Object.entries(mf(context)?.remotes ?? {})) {
       // mf-ssr fragment URL/path remotes are intentional toolkit shapes, not broken entries.
       if (shouldSkipFragmentRemoteEntryInvalid(context, remote.entry)) continue;
+      // `promise new Promise(...)` is executable code, not an address.
+      if (isPromiseRemote(remote)) continue;
       if (
         !remote.version &&
         (!remote.entry ||
@@ -1234,7 +1234,7 @@ export const builtInRules: DoctorRule[] = [
   }),
   createRule("config/remote-http-insecure", "warning", (context) => {
     for (const [name, remote] of Object.entries(mf(context)?.remotes ?? {})) {
-      const url = remoteEntryUrl(remote.entry);
+      const url = splitRemoteEntry(remote.entry).url;
       if (url.startsWith("http://") && !isLoopbackRemoteUrl(url))
         report(
           context,
@@ -1251,7 +1251,7 @@ export const builtInRules: DoctorRule[] = [
   createRule("config/remote-localhost-in-production", "warning", (context) => {
     if (context.facts.bundler.mode !== "ci") return;
     for (const [name, remote] of Object.entries(mf(context)?.remotes ?? {})) {
-      const url = remoteEntryUrl(remote.entry);
+      const url = splitRemoteEntry(remote.entry).url;
       if (!isLoopbackRemoteUrl(url)) continue;
       report(
         context,
