@@ -16,7 +16,6 @@ jobs:
       - uses: ./.github/actions/setup-vp
         with:
           node-version: 24
-      - run: vp run --filter . build
       - run: vp run test:integration
       # Showcase fixtures, per-bundler standalone emit, and the red multi-bundler
       # demo. This job is the only one that runs these catalogs.
