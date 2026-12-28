@@ -156,6 +156,21 @@ describe("adapter cases", () => {
     expect(written.summary?.projects).toBeGreaterThan(0);
   }, 120_000);
 
+  it("runs through the symlink npm creates in node_modules/.bin", async () => {
+    const directory = await fs.mkdtemp(path.join(os.tmpdir(), "mfdoctor-bin-"));
+    try {
+      const bin = path.join(directory, "mfdoctor");
+      await fs.symlink(path.join(repository, "dist/cli.js"), bin);
+      const { stdout } = await execFileAsync("node", [bin, "--version"], { cwd: directory });
+      expect(stdout.trim()).toMatch(/^\d+\.\d+\.\d+/);
+      await expect(
+        execFileAsync("node", [bin, "nonsense"], { cwd: directory }),
+      ).rejects.toMatchObject({ code: 2 });
+    } finally {
+      await fs.rm(directory, { recursive: true, force: true });
+    }
+  });
+
   it("keeps two Webpack federation plugin instances separate in a production build", async () => {
     const packageRoot = path.join(repository, "examples/compatibility/webpack");
     const baseEnvironment = productionBuildEnv();

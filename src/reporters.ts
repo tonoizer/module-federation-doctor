@@ -382,23 +382,18 @@ function sarif(report: DoctorReport): Record<string, unknown> {
                   ],
                 }
               : {}),
-            ...(finding.location
-              ? {
-                  locations: [
-                    {
-                      physicalLocation: {
-                        artifactLocation: { uri: finding.location.path },
-                        region: {
-                          ...(finding.location.line ? { startLine: finding.location.line } : {}),
-                          ...(finding.location.column
-                            ? { startColumn: finding.location.column }
-                            : {}),
-                        },
-                      },
-                    },
-                  ],
-                }
-              : {}),
+            // GitHub code scanning only displays results that have a location.
+            locations: [
+              {
+                physicalLocation: {
+                  artifactLocation: { uri: finding.location?.path ?? "package.json" },
+                  region: {
+                    startLine: finding.location?.line ?? 1,
+                    ...(finding.location?.column ? { startColumn: finding.location.column } : {}),
+                  },
+                },
+              },
+            ],
           };
         }),
       },

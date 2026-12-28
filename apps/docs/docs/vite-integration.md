@@ -40,6 +40,13 @@ It aliases `vite` to Vite Plus and registers the same `@tonoizer/mfdoctor/vite`
 entry. The matrix cell stays **partial** (`partial-bundler` on `report.status`)
 until emit evidence is enough to promote.
 
+## Client and server environments
+
+When a project uses Vite's app build (`builder` in the config, or `vite build
+--app`), mfdoctor joins the outputs of all environments into one report. Server
+outputs alone lack the browser manifest, so mfdoctor waits for the client
+environment before it prints findings or applies the policy.
+
 ## Vite-only options
 
 | Option                                       | Risk or opportunity                                     | mfdoctor guidance                                                                                     |

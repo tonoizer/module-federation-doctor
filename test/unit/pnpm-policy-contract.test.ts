@@ -13,6 +13,15 @@ const historicalAgeZero = `saveExact: true
 minimumReleaseAge: 0
 `;
 
+// Removing stale exclusions must not make these negative tests a no-op.
+function withAgeExcludes(...entries: string[]): string {
+  const list = `minimumReleaseAgeExclude:\n${entries.map((entry) => `  - ${entry}`).join("\n")}`;
+  const existing = /^minimumReleaseAgeExclude:[^\n]*(?:\n[ \t]+-[^\n]*)*/m;
+  return existing.test(workspace)
+    ? workspace.replace(existing, list)
+    : `${workspace.trimEnd()}\n${list}\n`;
+}
+
 describe("pnpm install policy", () => {
   it("accepts the committed ten-day exact-exclude policy", () => {
     expect(checkPnpmPolicy(workspace, lockfile)).toEqual([]);
@@ -25,10 +34,7 @@ describe("pnpm install policy", () => {
   });
 
   it("rejects a package-name or wildcard age exclude", () => {
-    const weakened = workspace.replace(
-      "minimumReleaseAgeExclude:",
-      "minimumReleaseAgeExclude:\n  - fast-uri\n  - fast-uri@*",
-    );
+    const weakened = withAgeExcludes("fast-uri", "fast-uri@*");
     const errors = checkPnpmPolicy(weakened, lockfile);
     expect(
       errors.some((error) => error.includes('"fast-uri"') && error.includes("exact version")),
@@ -37,10 +43,7 @@ describe("pnpm install policy", () => {
   });
 
   it("rejects an exact exclude the lockfile does not install", () => {
-    const weakened = workspace.replace(
-      "minimumReleaseAgeExclude:",
-      "minimumReleaseAgeExclude:\n  - js-yaml@3.15.1 || 4.3.1",
-    );
+    const weakened = withAgeExcludes("js-yaml@3.15.1 || 4.3.1");
     const errors = checkPnpmPolicy(weakened, lockfile);
     expect(
       errors.some(

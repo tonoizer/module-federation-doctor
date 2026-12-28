@@ -54,7 +54,12 @@ import {
   findingDetails,
   type FindingDetailsAttachment,
 } from "./finding-details.js";
-import { cleanSharedRange, packageName as npmPackageName, publicExposeKeys } from "./normalize.js";
+import {
+  cleanSharedRange,
+  packageName as npmPackageName,
+  publicExposeKeys,
+  splitRemoteEntry,
+} from "./normalize.js";
 import { findShareRewriteOverlaps } from "./share-rewrite.js";
 import { duplicateFederationInstanceGroups } from "./federation-instance.js";
 import { enhancedRemotesMissingStats } from "./run-status.js";
@@ -636,13 +641,6 @@ function syncSharedPackagesInSource(
   return [...found].sort();
 }
 
-function remoteEntryUrl(entry: string): string {
-  const separator = entry.indexOf("@");
-  return separator > 0 && !entry.startsWith("//") && !entry.slice(0, separator).includes("://")
-    ? entry.slice(separator + 1)
-    : entry;
-}
-
 function isLoopbackRemoteUrl(url: string): boolean {
   const candidate = url.startsWith("//") ? `http:${url}` : url;
   try {
@@ -659,7 +657,7 @@ function isLoopbackRemoteUrl(url: string): boolean {
 type DemoRemoteClassification = "known-local" | "external" | "unknown";
 
 function classifyDemoRemote(entry: string): DemoRemoteClassification {
-  const url = remoteEntryUrl(entry).trim();
+  const url = splitRemoteEntry(entry).url.trim();
   if (!url) return "unknown";
   if (url.startsWith("//")) return isLoopbackRemoteUrl(url) ? "known-local" : "external";
   if (/^[a-z][a-z\d+.-]*:\/\//i.test(url)) {
@@ -715,6 +713,7 @@ const OBSERVABILITY_SUPPORT_RANGE = `>=${OBSERVABILITY_SUPPORT_FLOOR}`;
 const OBSERVABILITY_PACKAGE_PATH = `/node_modules/${OBSERVABILITY_PACKAGE}/`;
 const RSBUILD_PLUGIN_PACKAGE = "@module-federation/rsbuild-plugin";
 const ENHANCED_MF_PACKAGE = "@module-federation/enhanced";
+const NUXT_MF_PACKAGE = "@module-federation/nuxt";
 const RSPACK_LEGACY_MF_PACKAGE = "@module-federation/rspack";
 /** MF 2.0 generation / enhanced options that Rsbuild `moduleFederation.options` (1.5) ignores. */
 const MF2_ONLY_ON_RSBUILD_15 = [
@@ -1151,6 +1150,8 @@ export const builtInRules: DoctorRule[] = [
     for (const [name, remote] of Object.entries(mf(context)?.remotes ?? {})) {
       // mf-ssr fragment URL/path remotes are intentional toolkit shapes, not broken entries.
       if (shouldSkipFragmentRemoteEntryInvalid(context, remote.entry)) continue;
+      // `promise new Promise(...)` is executable code, not an address.
+      if (isPromiseRemote(remote)) continue;
       if (
         !remote.version &&
         (!remote.entry ||
@@ -1221,6 +1222,8 @@ export const builtInRules: DoctorRule[] = [
     const name = mf(context)?.name?.trim();
     if (!name) return;
     if (uniqueName === name) return;
+    // Nuxt sets uniqueName itself, so an app author has nothing to correct.
+    if (context.facts.dependencies.declared[NUXT_MF_PACKAGE]) return;
     const pluginCount = context.facts.bundler.moduleFederationPluginCount;
     // uniqueName is compiler-scoped and cannot equal every container on a
     // multi-plugin compiler (webpack smoke registers checkout + catalog).
@@ -1234,7 +1237,7 @@ export const builtInRules: DoctorRule[] = [
   }),
   createRule("config/remote-http-insecure", "warning", (context) => {
     for (const [name, remote] of Object.entries(mf(context)?.remotes ?? {})) {
-      const url = remoteEntryUrl(remote.entry);
+      const url = splitRemoteEntry(remote.entry).url;
       if (url.startsWith("http://") && !isLoopbackRemoteUrl(url))
         report(
           context,
@@ -1251,7 +1254,7 @@ export const builtInRules: DoctorRule[] = [
   createRule("config/remote-localhost-in-production", "warning", (context) => {
     if (context.facts.bundler.mode !== "ci") return;
     for (const [name, remote] of Object.entries(mf(context)?.remotes ?? {})) {
-      const url = remoteEntryUrl(remote.entry);
+      const url = splitRemoteEntry(remote.entry).url;
       if (!isLoopbackRemoteUrl(url)) continue;
       report(
         context,
@@ -2755,9 +2758,9 @@ export const builtInRules: DoctorRule[] = [
     }
     const packageName = expected[bundler];
     const declared = context.facts.dependencies.declared;
-    // Nuxt owns the Vite federation integration through its official adapter;
-    // the adapter depends on @module-federation/vite internally.
-    if (bundler === "vite" && declared["@module-federation/nuxt"]) return;
+    // Nuxt owns the federation integration through its official module, which
+    // brings @module-federation/vite or @module-federation/enhanced itself.
+    if ((bundler === "vite" || bundler === "rspack") && declared[NUXT_MF_PACKAGE]) return;
     // Webpack's native ModuleFederationPlugin is a valid integration path even
     // when the MF2 enhanced package is not installed. The compiler probe is
     // stronger evidence than package metadata in this case.

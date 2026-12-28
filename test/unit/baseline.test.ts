@@ -36,6 +36,26 @@ function finding(
 }
 
 describe("baseline matching", () => {
+  it("does not duplicate or flag fingerprint-only entries as stale", () => {
+    const target = finding({
+      fingerprint: "fp-1",
+      ruleId: "config/name-required",
+      project: "host",
+      severity: "error",
+    });
+    const existing = {
+      schemaVersion: 1 as const,
+      entries: [{ fingerprint: "fp-1", reason: "accepted" }],
+    };
+    expect(updateBaseline(existing, [target])).toEqual(existing);
+
+    const overlapping = {
+      schemaVersion: 1 as const,
+      entries: [{ fingerprint: "fp-1" }, { fingerprint: "fp-1", project: "host" }],
+    };
+    expect(applyBaseline([target], overlapping).stale).toEqual([]);
+  });
+
   it("matches by fingerprint and optional ruleId/project", () => {
     const target = finding({
       fingerprint: "fp-1",
