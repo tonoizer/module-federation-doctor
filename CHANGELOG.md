@@ -1,5 +1,43 @@
 # @tonoizer/mfdoctor
 
+## 2.1.0
+
+### Minor Changes
+
+- f62f8a9: Match diagnostics to Module Federation 2.9.7 and `@module-federation/vite` 1.26.3.
+  
+  Add `vite/css-code-split-exposes`, `shared/react-family-mismatch`, and `config/nextjs-integration-removed`. `runtime/error-correlated` now explains `RUNTIME-001` to `RUNTIME-015` with the upstream meaning and fix.
+  
+  Stop false errors: shared items and remotes inherit the plugin-level `shareScope`, `config/external-runtime-with-exposes` allows Vite plugin 1.22.0 and newer, and `artifact/remote-entry-missing` and `doctor/partial-analysis` no longer expect a remote entry or stats file from Vite `experiments.hostProvidesAllShared`. Read `dev.remoteHmr` and expose `layer` and `cssInjection`. `vite/ignore-origin` now reports the option as deprecated and without effect.
+- 95fbbee: Make the build adapters work without repeated options and in more build setups.
+  
+  - Rsbuild: read the federation options from `@module-federation/rsbuild-plugin`, Rsbuild's `moduleFederation.options`, or `tools.rspack`.
+  - Vite: read normalized `@module-federation/vite` options correctly, so upstream defaults no longer cause false findings such as `config/filename-invalid`.
+  - Vite: join the client and server environments of an app build into one report instead of overwriting the client result.
+  - Nuxt: support `builder: "rspack"`, and print client and server findings once.
+  - Watch mode: keep the watcher running after a policy failure, and print unchanged findings as one line.
+  - Find manifest and stats files with a custom `manifest.fileName`.
+  - webpack and Rspack dev servers: read the manifest and stats from the in-memory output, so `serve` no longer reports a false `doctor/partial-analysis` or uses a stale file from `dist`.
+
+### Patch Changes
+
+- 1546610: Scan sources and start up faster. Source files are parsed off the main thread, and the AST is only walked when a file uses `require()` or the federation runtime API. The CLI loads analysis modules per command, and evidence schemas compile on first use. Findings and reports are unchanged.
+- d61299f: Fix the CLI doing nothing and exiting 0 when npm runs it through its `node_modules/.bin` symlink. CI gates that install mfdoctor with npm now report real results.
+  
+  - Read the array and mixed forms of `exposes`, `remotes`, and `shared`, and take a remote's name from the `name@entry` shorthand so aliased remotes match their producer.
+  - Treat `shared: { react: "react" }` as a module request, not a version.
+  - Stop reporting `promise new Promise(...)` remotes as invalid entries, and check scoped remotes such as `@acme/cart@http://...` for plain HTTP.
+  - Keep package, expose, and remote names such as `js-cookie` in `project.json` instead of redacting their values.
+  - Strip the project root only where it is a whole path, so remote URLs such as `https://cdn.example.com/app/` stay intact.
+  - `probe` and `compare`: apply the timeout to the response body, join the remote entry path and name, report `publicPath: "auto"` as is, and block `[::]`.
+  - Give every SARIF result a location so GitHub code scanning displays it.
+  - Point the `capabilities` pinning hint at a tag that exists.
+  - Stop `baseline update` from duplicating fingerprint-only entries, and reject empty `--baseline=` and `--out=` values.
+- 4b624ed: Update `semver` to 7.8.6, which fixes a denial-of-service advisory (GHSA-rfgr-cjwv-66j6) that `npm audit` reported for every project that installs mfdoctor. Update `oxc-parser` to 0.163.0 and `unplugin` to 3.8.0.
+- 8d0f517: Refresh the Vite compatibility fixtures and keep Vite+ aligned with its bundled
+  Vite core. Run the CommonJS and multi-instance compatibility cells on patched
+  Vite 6 rather than the unpatched Vite 5 line. The adapter entry points are unchanged.
+
 ## 2.0.5
 
 ### Patch Changes
