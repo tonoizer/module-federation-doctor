@@ -8,12 +8,12 @@ import type {
 } from "./types.js";
 
 /**
- * Confirmed `ExposesConfig` keys from
- * `module-federation/core@641a0b6` `packages/sdk/src/types/plugins/ModuleFederationPlugin.ts`
- * and webpack `ExposesConfig`. Docs list `import` and optional chunk `name`.
- * There is no documented don't-expose / filter field at that commit.
+ * Confirmed `ExposesConfig` keys: `import`, `name`, and `layer` from
+ * module-federation/core, plus `cssInjection` from @module-federation/vite >=1.25.0.
+ * The checked commits are in `fixtures/upstream-baseline.json`. There is no
+ * documented don't-expose / filter field.
  */
-export const KNOWN_EXPOSE_CONFIG_KEYS = new Set(["import", "name"]);
+export const KNOWN_EXPOSE_CONFIG_KEYS = new Set(["import", "name", "layer", "cssInjection"]);
 
 /** Public expose keys after normalize (confirmed `import` targets only). */
 export function publicExposeKeys(
@@ -36,6 +36,19 @@ function strings(value: string | string[] | undefined, fallback = "default"): st
   return [
     ...new Set(value === undefined ? [fallback] : Array.isArray(value) ? value : [value]),
   ].sort();
+}
+
+/**
+ * Shared items and remotes without their own `shareScope` inherit the plugin-level one
+ * (webpack, Enhanced, and @module-federation/vite >=1.23.1). Vite inherits a single
+ * string only; a plugin-level array keeps the `default` item scope.
+ */
+function inheritedShareScope(
+  shareScope: string | string[] | undefined,
+  bundler: BundlerName | undefined,
+): string | string[] {
+  if (shareScope === undefined || shareScope.length === 0) return "default";
+  return Array.isArray(shareScope) && bundler === "vite" ? "default" : shareScope;
 }
 
 function jsonSafe(value: unknown, active = new WeakSet<object>()): unknown {
@@ -96,8 +109,11 @@ function exposeObjectMeta(value: Record<string, unknown>): NormalizedExposeObjec
   const imported = firstString(value.import);
   if (imported !== undefined) meta.import = imported;
   if (typeof name === "string" && name) meta.name = name;
+  if (typeof value.layer === "string" && value.layer) meta.layer = value.layer;
+  if (value.cssInjection === "head" || value.cssInjection === "manual")
+    meta.cssInjection = value.cssInjection;
   if (Object.keys(unknownFields).length > 0) meta.unknownFields = unknownFields;
-  return meta.name !== undefined || meta.unknownFields !== undefined ? meta : undefined;
+  return Object.keys(meta).some((key) => key !== "import") ? meta : undefined;
 }
 
 /**
@@ -209,6 +225,7 @@ export function normalizeModuleFederation(
 ): NormalizedMFConfig | undefined {
   if (!input) return undefined;
   const { exposes, exposeObjects } = normalizeExposes(input.exposes);
+  const itemShareScope = inheritedShareScope(input.shareScope, options?.bundler);
   const remotes: Record<string, NormalizedRemote> = {};
   for (const [name, value] of collectionEntries(input.remotes)) {
     if (typeof value === "string" || Array.isArray(value)) {
@@ -216,7 +233,7 @@ export function normalizeModuleFederation(
       remotes[name] = {
         name: splitRemoteEntry(entry).name ?? name,
         entry,
-        shareScope: ["default"],
+        shareScope: strings(itemShareScope),
       };
       continue;
     }
@@ -224,7 +241,7 @@ export function normalizeModuleFederation(
     remotes[name] = {
       name: value.name ?? splitRemoteEntry(external ?? "").name ?? name,
       entry: value.entry ?? external ?? "",
-      shareScope: strings(value.shareScope),
+      shareScope: strings(value.shareScope ?? itemShareScope),
       ...(value.alias ? { alias: value.alias } : {}),
       ...(value.type ? { type: value.type } : {}),
       ...(value.version ? { version: value.version } : {}),
@@ -248,7 +265,9 @@ export function normalizeModuleFederation(
       singleton: typeof value === "object" && (value.singleton ?? false),
       eager: typeof value === "object" && (value.eager ?? false),
       strictVersion: typeof value === "object" && (value.strictVersion ?? false),
-      shareScope: typeof value === "object" ? strings(value.shareScope) : ["default"],
+      shareScope: strings(
+        (typeof value === "object" ? value.shareScope : undefined) ?? itemShareScope,
+      ),
       ...(requiredVersion !== undefined ? { requiredVersion } : {}),
       ...(typeof value === "object" && value.version !== undefined
         ? { version: value.version }
@@ -274,6 +293,12 @@ export function normalizeModuleFederation(
       ...(treeShaking ? { treeShaking } : {}),
     };
   }
+  // `@module-federation/vite` reads `dev.remoteHmr`; the top-level key is a doctor-only legacy form.
+  const devRemoteHmr = typeof input.dev === "object" ? input.dev.remoteHmr : undefined;
+  const remoteHmr =
+    typeof devRemoteHmr === "boolean" || devRemoteHmr === "full-reload"
+      ? devRemoteHmr
+      : input.remoteHmr;
   const normalized: NormalizedMFConfig = {
     exposes,
     remotes,
@@ -289,6 +314,7 @@ export function normalizeModuleFederation(
       asyncStartup: input.experiments?.asyncStartup ?? false,
       externalRuntime: input.experiments?.externalRuntime ?? false,
       provideExternalRuntime: input.experiments?.provideExternalRuntime ?? false,
+      ...(input.experiments?.hostProvidesAllShared === true ? { hostProvidesAllShared: true } : {}),
       ...(input.experiments?.optimization?.disableSnapshot !== undefined
         ? { disableSnapshot: input.experiments.optimization.disableSnapshot }
         : {}),
@@ -333,7 +359,7 @@ export function normalizeModuleFederation(
       ...(input.disableSnapshot !== undefined ? { disableSnapshot: input.disableSnapshot } : {}),
       ssrExternals: [...(input.ssrExternals ?? [])].sort(),
       ...(input.ssrEntryLoader ? { ssrEntryLoader: input.ssrEntryLoader } : {}),
-      ...(input.remoteHmr !== undefined ? { remoteHmr: input.remoteHmr } : {}),
+      ...(remoteHmr !== undefined ? { remoteHmr } : {}),
     },
   };
   if (input.name !== undefined) normalized.name = input.name;

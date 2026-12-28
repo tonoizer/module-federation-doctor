@@ -254,15 +254,22 @@ export const ruleGuidance: Record<string, RuleGuidance> = {
   "config/external-runtime-with-exposes": {
     category: "correctness",
     impact:
-      "A runtime provider is only supported on a pure consumer and the upstream plugin throws otherwise.",
-    fix: "Move `provideExternalRuntime` to the top consumer or remove exposes.",
-    sources: [experiments],
+      "`@module-federation/enhanced` throws when a runtime provider also exposes modules. `@module-federation/vite` did the same before 1.22.0.",
+    fix: "Move `provideExternalRuntime` to the top consumer or remove exposes. On Vite, upgrade `@module-federation/vite` to >=1.22.0 instead.",
+    sources: [experiments, "https://github.com/module-federation/vite/pull/1295"],
   },
   "config/external-runtime-conflict": {
     category: "correctness",
     impact: "The same build cannot externalize the runtime it is responsible for providing.",
     fix: "Provide at the top consumer and externalize only its browser remotes.",
     sources: [experiments],
+  },
+  "config/nextjs-integration-removed": {
+    category: "tooling",
+    impact:
+      "Module Federation core removed the Next.js integration, so `@module-federation/nextjs-mf` gets no new releases with the next major version.",
+    fix: "Stay on the published versions or migrate before adopting the next `@module-federation/*` major release.",
+    sources: ["https://github.com/module-federation/core/pull/5387"],
   },
   "config/remote-capability-disabled": {
     category: "correctness",
@@ -400,9 +407,9 @@ export const ruleGuidance: Record<string, RuleGuidance> = {
   "reliability/vite-fixed-parse-timeout": {
     category: "reliability",
     impact:
-      "A busy large build can exceed a fixed timeout and produce incomplete remote/shared analysis.",
+      "A busy large build can exceed a fixed timeout and produce incomplete remote/shared analysis. Since `@module-federation/vite` 1.25.3 the build fails when the shared map is incomplete.",
     fix: "Prefer `moduleParseIdleTimeout` so only inactivity ends parsing.",
-    sources: [vite],
+    sources: [vite, "https://github.com/module-federation/vite/pull/1613"],
   },
   "vite/remotes-prefer-module": {
     category: "correctness",
@@ -436,8 +443,8 @@ export const ruleGuidance: Record<string, RuleGuidance> = {
     category: "reliability",
     impact:
       "Custom manualChunks / codeSplitting.groups can fight federation bootstrap chunk ownership and create init-order cycles. This is an advisory signal because static config cannot prove a runtime cycle for every framework.",
-    fix: "Keep federation runtime chunks isolated; move general splitting outside that graph or allowlist a proven layout. Treat the finding as informational until a production build or runtime trace confirms an ordering problem.",
-    sources: [vite],
+    fix: "Keep federation runtime chunks isolated. Since `@module-federation/vite` 1.21.0 the plugin ignores object-form `manualChunks` and any `manualChunks` in Rolldown builds, so use the function form or `output.codeSplitting.groups`. Treat the finding as informational until a production build or runtime trace confirms an ordering problem.",
+    sources: [vite, "https://github.com/module-federation/vite/pull/1136"],
   },
   "config/split-chunks-mf-runtime": {
     category: "reliability",
@@ -459,8 +466,8 @@ export const ruleGuidance: Record<string, RuleGuidance> = {
   },
   "vite/remote-hmr-dev": {
     category: "tooling",
-    impact: "Without `remoteHmr`, local Vite remotes miss cross-container hot updates.",
-    fix: "Enable `remoteHmr` in development profiles when remotes/exposes are active.",
+    impact: "Without `dev.remoteHmr`, local Vite remotes miss cross-container hot updates.",
+    fix: "Set `dev: { remoteHmr: true }` in development profiles when remotes/exposes are active.",
     sources: [vite],
   },
   "vite/alias-share-bypass": {
@@ -496,12 +503,19 @@ export const ruleGuidance: Record<string, RuleGuidance> = {
     fix: "Use one simple directory name without slashes, for example `__mf__`.",
     sources: [vite],
   },
-  "vite/ignore-origin": {
-    category: "reliability",
+  "vite/css-code-split-exposes": {
+    category: "correctness",
     impact:
-      "`ignoreOrigin` changes proxy entry origin behavior. Without a tested Vite `server.origin`, remote URLs can resolve against the wrong host.",
-    fix: "Set Vite `server.origin` to the public deployment base you tested, or turn `ignoreOrigin` off. CLI/config-only analysis without a plugin origin fact stays unknown rather than claiming a pass.",
-    sources: [vite],
+      "With `build.cssCodeSplit: false` (the Vite library mode default) the single stylesheet belongs to no expose, so consumers render exposed modules without their CSS.",
+    fix: "Set `build.cssCodeSplit: true`, or `bundleAllCSS: true` in the federation options.",
+    sources: [vite, "https://github.com/module-federation/vite/pull/1755"],
+  },
+  "vite/ignore-origin": {
+    category: "tooling",
+    impact:
+      "`ignoreOrigin` is deprecated in `@module-federation/vite` and has no effect: the dev server always loads the remote entry from its own origin.",
+    fix: "Remove `ignoreOrigin`. Set Vite `server.origin` when remote consumers need another public origin.",
+    sources: [vite, "https://github.com/module-federation/vite/pull/1740"],
   },
   "config/transform-import-share-conflict": {
     category: "correctness",
@@ -641,6 +655,13 @@ export const ruleGuidance: Record<string, RuleGuidance> = {
     impact: "Multiple framework runtimes can split global state, contexts, hooks, or renderers.",
     fix: "Share stateful framework runtimes as singletons and align their versions.",
     sources: [shared],
+  },
+  "shared/react-family-mismatch": {
+    category: "correctness",
+    impact:
+      "React and its renderer can come from different providers when their shared entries use different scopes or only one of them has a local fallback, which breaks hooks and context.",
+    fix: "Use the same `shareScope` and `import` setting for `react`, `react-dom`, and their shared subpaths.",
+    sources: [shared, "https://github.com/module-federation/vite/pull/1616"],
   },
   "shared/eager-without-singleton": {
     category: "performance",

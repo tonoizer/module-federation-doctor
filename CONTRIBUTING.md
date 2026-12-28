@@ -88,12 +88,18 @@ When adding or extending an adapter:
 Use primary sources when changing a rule or describing upstream behavior:
 
 - [Module Federation configuration](https://module-federation.io/configure/index.html)
-- [Core option types](https://github.com/module-federation/core/blob/641a0b6edc0f30865586e7d021522bfa27051c4c/packages/sdk/src/types/plugins/ModuleFederationPlugin.ts)
-- [Manifest and stats types](https://github.com/module-federation/core/tree/641a0b6edc0f30865586e7d021522bfa27051c4c/packages/sdk/src/types)
-- [Runtime snapshots](https://github.com/module-federation/core/blob/641a0b6edc0f30865586e7d021522bfa27051c4c/packages/runtime-core/src/plugins/snapshot/SnapshotHandler.ts)
-- [Vite option normalization](https://github.com/module-federation/vite/blob/321d7db8a4b2a1764b3a7cdc16246222d97231ac/src/utils/normalizeModuleFederationOptions.ts)
-- [Vite integration](https://github.com/module-federation/vite/blob/321d7db8a4b2a1764b3a7cdc16246222d97231ac/src/index.ts)
+- [Core option types](https://github.com/module-federation/core/blob/3fa5fd96decf0aeb1bae12e55ea02a37dbcff051/packages/sdk/src/types/plugins/ModuleFederationPlugin.ts)
+- [Manifest and stats types](https://github.com/module-federation/core/tree/3fa5fd96decf0aeb1bae12e55ea02a37dbcff051/packages/sdk/src/types)
+- [Runtime snapshots](https://github.com/module-federation/core/blob/3fa5fd96decf0aeb1bae12e55ea02a37dbcff051/packages/runtime-core/src/plugins/snapshot/SnapshotHandler.ts)
+- [Vite option normalization](https://github.com/module-federation/vite/blob/f10368d185dbfc7d45b87f9cedcf117ea675d601/src/utils/normalizeModuleFederationOptions.ts)
+- [Vite integration](https://github.com/module-federation/vite/blob/f10368d185dbfc7d45b87f9cedcf117ea675d601/src/index.ts)
 - [Observability Plugin](https://module-federation.io/plugin/plugins/observability-plugin)
+
+`fixtures/upstream-baseline.json` records the upstream commits, releases, option
+names, and error codes the doctor was last reviewed against. Run
+`vp run upstream:check` to list what changed since then. Review the listed
+changes, update rules and the links above, then record the new state with
+`node scripts/upstream-drift-check.mjs --write`.
 
 Record the upstream commit when using a local clone. Do not treat dirty files
 or fork-only branches as official behavior.

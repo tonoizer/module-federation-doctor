@@ -221,6 +221,7 @@
     "changeset:check": "node scripts/changeset-contract.mjs",
     "policy:check": "node --experimental-strip-types scripts/pnpm-policy-contract.ts",
     "schema:check": "node --experimental-strip-types scripts/schema-contract.mjs",
+    "upstream:check": "node scripts/upstream-drift-check.mjs",
     "evidence:drift": "vp run --filter . build && node scripts/evidence-drift-check.mjs",
     "inventory:generate": "vp run --filter . build && node scripts/generate-rule-inventory.mjs",
     "inventory:check": "vp run --filter . build && node scripts/generate-rule-inventory.mjs --check",

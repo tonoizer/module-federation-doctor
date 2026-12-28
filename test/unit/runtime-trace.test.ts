@@ -242,6 +242,27 @@ describe("runtime trace import", () => {
     await expect(loadRuntimeTraceFile(privateFile)).rejects.toThrow(/canonically redacted/);
   });
 
+  it("explains known upstream error codes and keeps generic advice for unknown ones", () => {
+    const correlate = (errorCode: string) => {
+      const [trace] = parseRuntimeTraces(
+        captureEnvelope(
+          { traceId: "t", outcome: "failed", errorCode, phase: "remoteEntryInit" },
+          { hostName: "host", remoteName: "remote" },
+        ),
+      );
+      return correlateRuntime(
+        [trace!],
+        [baseProject({ name: "host" }), baseProject({ name: "remote" })],
+      ).find((finding) => finding.ruleId === "runtime/error-correlated")!;
+    };
+    const known = correlate("RUNTIME-003");
+    expect(known.message).toContain("Failed to get manifest.");
+    expect(known.suggestion).toContain("CORS");
+    const unknown = correlate("RUNTIME-999");
+    expect(unknown.message).toContain("RUNTIME-999");
+    expect(unknown.suggestion).not.toContain("CORS");
+  });
+
   it("keeps capture identity and ambiguity safe for runtime correlation", () => {
     const envelope = captureEnvelope(
       {

@@ -147,10 +147,12 @@ function viteServerOriginEvidenceInconclusive(context: EvidenceRuleContext): str
   return undefined;
 }
 
-function viteIgnoreOriginEvidenceInconclusive(context: EvidenceRuleContext): string | undefined {
-  if (!context.facts || context.facts.bundler.name !== "vite") return undefined;
-  if (context.facts.moduleFederation?.vite?.ignoreOrigin !== true) return undefined;
-  return viteServerOriginEvidenceInconclusive(context);
+function viteCssCodeSplitEvidenceInconclusive(context: EvidenceRuleContext): string | undefined {
+  const missing = vitePluginConfigEvidenceInconclusive(context);
+  if (missing) return missing;
+  if (context.facts?.bundler.viteConfig?.cssCodeSplit === undefined)
+    return "build.cssCodeSplit was not observed by the Vite plugin for this analysis.";
+  return undefined;
 }
 
 function transformImportEvidenceInconclusive(context: EvidenceRuleContext): string | undefined {
@@ -188,7 +190,7 @@ const GROUP6_INCONCLUSIVE: Partial<
   "config/split-chunks-mf-runtime": splitChunksEvidenceInconclusive,
   "vite/alias-share-bypass": vitePluginConfigEvidenceInconclusive,
   "vite/server-origin": viteServerOriginEvidenceInconclusive,
-  "vite/ignore-origin": viteIgnoreOriginEvidenceInconclusive,
+  "vite/css-code-split-exposes": viteCssCodeSplitEvidenceInconclusive,
   "config/alias-share-bypass": aliasShareBypassEvidenceInconclusive,
   "config/transform-import-share-conflict": transformImportEvidenceInconclusive,
   "config/shared-externals-conflict": sharedExternalsEvidenceInconclusive,

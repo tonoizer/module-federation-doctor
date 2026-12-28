@@ -1007,6 +1007,7 @@ describe("built-in rules", () => {
     [
       "config/external-runtime-with-exposes",
       (facts: ProjectFacts) => {
+        facts.dependencies.installed["@module-federation/vite"] = "1.21.4";
         facts.moduleFederation!.experiments = {
           asyncStartup: false,
           externalRuntime: false,
@@ -1023,6 +1024,35 @@ describe("built-in rules", () => {
           externalRuntime: true,
           provideExternalRuntime: true,
         }),
+    ],
+    [
+      "config/nextjs-integration-removed",
+      (facts: ProjectFacts) => {
+        facts.dependencies.declared["@module-federation/nextjs-mf"] = "^8.9.4";
+      },
+    ],
+    [
+      "shared/react-family-mismatch",
+      (facts: ProjectFacts) => {
+        facts.moduleFederation!.shared = {
+          react: { package: "react", singleton: true, eager: false, shareScope: "default" },
+          "react-dom": {
+            package: "react-dom",
+            singleton: true,
+            eager: false,
+            import: false,
+            shareScope: "default",
+          },
+        };
+      },
+    ],
+    [
+      "vite/css-code-split-exposes",
+      (facts: ProjectFacts) => {
+        facts.bundler.viteConfig = { cssCodeSplit: false };
+        facts.moduleFederation!.exposes = { "./Widget": "src/Widget.ts" };
+        facts.artifacts.emittedAssets = ["assets/style.css"];
+      },
     ],
     [
       "config/remote-capability-disabled",
@@ -4127,35 +4157,141 @@ describe("vite/virtual-module-dir and vite/ignore-origin", () => {
     expect(await run("vite/virtual-module-dir", facts)).toHaveLength(0);
   });
 
-  it("reports info when ignoreOrigin is true without a server.origin fact", async () => {
-    const facts = viteFacts();
-    facts.bundler.viteConfig = { serverOrigin: null };
-    facts.moduleFederation!.vite!.ignoreOrigin = true;
-    expect(await run("vite/ignore-origin", facts)).toEqual([
-      expect.objectContaining({
-        message: expect.stringContaining("ignoreOrigin"),
-        evidence: { ignoreOrigin: true, serverOrigin: null },
-      }),
-    ]);
-  });
-
-  it("stays quiet when ignoreOrigin is true with a tested server.origin", async () => {
-    const facts = viteFacts();
-    facts.bundler.viteConfig = { serverOrigin: "http://localhost:5173" };
-    facts.moduleFederation!.vite!.ignoreOrigin = true;
-    expect(await run("vite/ignore-origin", facts)).toHaveLength(0);
-  });
-
-  it("skips ignoreOrigin when the plugin origin fact is unobserved", async () => {
+  it("reports the deprecated no-op ignoreOrigin with and without an origin fact", async () => {
     const facts = viteFacts();
     facts.moduleFederation!.vite!.ignoreOrigin = true;
-    expect(await run("vite/ignore-origin", facts)).toHaveLength(0);
+    for (const viteConfig of [
+      undefined,
+      { serverOrigin: null },
+      { serverOrigin: "http://localhost:5173" },
+    ]) {
+      if (viteConfig) facts.bundler.viteConfig = viteConfig;
+      expect(await run("vite/ignore-origin", facts)).toEqual([
+        expect.objectContaining({
+          message: expect.stringContaining("no effect"),
+          evidence: { ignoreOrigin: true },
+        }),
+      ]);
+    }
   });
 
   it("stays quiet when ignoreOrigin is false", async () => {
     const facts = viteFacts();
     facts.bundler.viteConfig = { serverOrigin: null };
     expect(await run("vite/ignore-origin", facts)).toHaveLength(0);
+  });
+
+  it("reports expose CSS loss only when CSS was emitted without code splitting", async () => {
+    const facts = viteFacts();
+    facts.bundler.viteConfig = { cssCodeSplit: false };
+    expect(await run("vite/css-code-split-exposes", facts)).toHaveLength(0);
+    facts.artifacts.emittedAssets = ["assets/style.css", "remoteEntry.js"];
+    expect(await run("vite/css-code-split-exposes", facts)).toEqual([
+      expect.objectContaining({
+        evidence: {
+          exposes: ["./Widget"],
+          stylesheets: ["assets/style.css"],
+          cssCodeSplit: false,
+        },
+      }),
+    ]);
+  });
+
+  it("stays quiet when expose CSS is bundled, manual, split, or built elsewhere", async () => {
+    const affected = () => {
+      const facts = viteFacts();
+      facts.bundler.viteConfig = { cssCodeSplit: false };
+      facts.artifacts.emittedAssets = ["assets/style.css"];
+      return facts;
+    };
+    const bundled = affected();
+    bundled.moduleFederation!.vite!.bundleAllCSS = true;
+    const manual = affected();
+    manual.moduleFederation!.exposeObjects = { "./Widget": { cssInjection: "manual" } };
+    const split = affected();
+    split.bundler.viteConfig = { cssCodeSplit: true };
+    const unobserved = affected();
+    unobserved.bundler.viteConfig = {};
+    const webpack = affected();
+    webpack.bundler.name = "webpack";
+    for (const facts of [bundled, manual, split, unobserved, webpack])
+      expect(await run("vite/css-code-split-exposes", facts)).toHaveLength(0);
+  });
+
+  it("allows provideExternalRuntime with exposes from Vite plugin 1.22.0", async () => {
+    const facts = viteFacts();
+    facts.moduleFederation!.experiments = {
+      asyncStartup: false,
+      externalRuntime: false,
+      provideExternalRuntime: true,
+    };
+    const count = async (version?: string) => {
+      facts.dependencies.installed = version ? { "@module-federation/vite": version } : {};
+      return (await run("config/external-runtime-with-exposes", facts)).length;
+    };
+    expect(await count("1.21.4")).toBe(1);
+    expect(await count("1.22.0")).toBe(0);
+    expect(await count()).toBe(0);
+    facts.bundler.name = "rspack";
+    expect(await count()).toBe(1);
+  });
+
+  it("does not expect a remoteEntry when the Vite host provides all shared packages", async () => {
+    const facts = viteFacts();
+    facts.capabilities.emittedAssets = true;
+    facts.artifacts.emittedAssets = ["assets/Widget.js"];
+    expect(await run("artifact/remote-entry-missing", facts)).toHaveLength(1);
+    facts.moduleFederation!.experiments = {
+      asyncStartup: false,
+      externalRuntime: false,
+      provideExternalRuntime: false,
+      hostProvidesAllShared: true,
+    };
+    expect(await run("artifact/remote-entry-missing", facts)).toHaveLength(0);
+  });
+
+  it("does not call analysis partial for stats an import-map build never writes", async () => {
+    const facts = viteFacts();
+    facts.capabilities = { ...facts.capabilities, manifest: true, emittedAssets: true };
+    expect(await run("doctor/partial-analysis", facts)).toHaveLength(1);
+    facts.moduleFederation!.experiments = {
+      asyncStartup: false,
+      externalRuntime: false,
+      provideExternalRuntime: false,
+      hostProvidesAllShared: true,
+    };
+    expect(await run("doctor/partial-analysis", facts)).toHaveLength(0);
+  });
+
+  it("reports React family members that disagree on scope or provider", async () => {
+    const facts = viteFacts();
+    const share = (extra: Record<string, unknown> = {}) => ({
+      package: "react",
+      singleton: true,
+      eager: false,
+      shareScope: ["default"],
+      ...extra,
+    });
+    facts.moduleFederation!.shared = {
+      react: share(),
+      "react-dom": share({ shareScope: ["ui"], import: false }),
+      lodash: share({ shareScope: ["other"] }),
+    };
+    expect(await run("shared/react-family-mismatch", facts)).toEqual([
+      expect.objectContaining({
+        evidence: {
+          fields: ["shareScope", "import"],
+          shareScopes: { react: "default", "react-dom": "ui" },
+          providers: { react: "local", "react-dom": "host-only" },
+        },
+      }),
+    ]);
+    facts.moduleFederation!.shared = {
+      react: share(),
+      "react-dom": share({ import: "react-dom" }),
+      lodash: share({ shareScope: ["other"] }),
+    };
+    expect(await run("shared/react-family-mismatch", facts)).toHaveLength(0);
   });
 
   it("surfaces both findings through analyze", async () => {
@@ -4932,6 +5068,24 @@ describe("Group 6 evidence bridge", () => {
     },
   };
 
+  it("returns unknown for expose CSS when assets or cssCodeSplit were not observed", async () => {
+    const evaluate = async (facts: ProjectFacts) =>
+      (await runMigrated(facts)).output.evaluations.find(
+        (evaluation) => evaluation.rule.id === "vite/css-code-split-exposes",
+      );
+    const facts = viteFacts();
+    expect(await evaluate(facts)).toMatchObject({
+      outcome: "unknown",
+      reasonCode: "prerequisite-missing",
+    });
+    facts.capabilities.emittedAssets = true;
+    facts.artifacts.emittedAssets = ["assets/style.css"];
+    expect(await evaluate(facts)).toMatchObject({
+      outcome: "unknown",
+      reasonCode: "evidence-inconclusive",
+    });
+  });
+
   it("returns unknown for absent viteConfig and transformImport facts", async () => {
     const migrated = await runMigrated(viteFacts());
     for (const id of [
@@ -4959,27 +5113,18 @@ describe("Group 6 evidence bridge", () => {
     ).toMatchObject({ outcome: "pass" });
   });
 
-  it("returns unknown for ignoreOrigin true without a server.origin fact", async () => {
+  it("judges ignoreOrigin and virtualModuleDir from declared config alone", async () => {
     const facts = viteFacts();
     facts.moduleFederation!.vite!.ignoreOrigin = true;
-    const migrated = await runMigrated(facts);
-    expect(
-      migrated.output.evaluations.find((evaluation) => evaluation.rule.id === "vite/ignore-origin"),
-    ).toMatchObject({ outcome: "unknown", reasonCode: "evidence-inconclusive" });
-
-    facts.bundler.viteConfig = { serverOrigin: null };
-    const observed = await runMigrated(facts, { "vite/ignore-origin": "info" });
-    expect(
-      observed.output.evaluations.find((evaluation) => evaluation.rule.id === "vite/ignore-origin"),
-    ).toMatchObject({ outcome: "fail", completeness: "complete" });
-
     facts.moduleFederation!.vite!.virtualModuleDir = "nested/mf";
-    const slash = await runMigrated(facts, { "vite/virtual-module-dir": "warning" });
-    expect(
-      slash.output.evaluations.find(
-        (evaluation) => evaluation.rule.id === "vite/virtual-module-dir",
-      ),
-    ).toMatchObject({ outcome: "fail", completeness: "complete" });
+    const migrated = await runMigrated(facts, {
+      "vite/ignore-origin": "info",
+      "vite/virtual-module-dir": "warning",
+    });
+    for (const id of ["vite/ignore-origin", "vite/virtual-module-dir"])
+      expect(
+        migrated.output.evaluations.find((evaluation) => evaluation.rule.id === id),
+      ).toMatchObject({ outcome: "fail", completeness: "complete" });
   });
 
   it("returns unknown for unobserved webpack externals and fails on overlap", async () => {
