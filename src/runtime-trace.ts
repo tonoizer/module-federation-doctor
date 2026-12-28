@@ -5,6 +5,7 @@ import {
   HARD_RUNTIME_CAPTURE_LIMITS,
   RuntimeCaptureValidationError,
   validateRuntimeCaptureEnvelope,
+  isObject,
   type RuntimeCaptureEnvelope,
   type RuntimeCaptureObservabilityRecord,
 } from "./runtime-capture-contract.js";
@@ -124,9 +125,7 @@ export class RuntimeTraceError extends Error {
 }
 
 function asRecord(value: unknown): Record<string, unknown> | undefined {
-  return value && typeof value === "object" && !Array.isArray(value)
-    ? (value as Record<string, unknown>)
-    : undefined;
+  return isObject(value) ? value : undefined;
 }
 
 function asString(value: unknown): string | undefined {
@@ -451,9 +450,7 @@ function detectSourceContract(input: {
     // Prefer explicit current structure over shared outcome vocabulary like "failed".
     if (hasCurrentPhase || hasCurrentDiagnosis || hasClippedModuleInfo || hasCurrentSummaryFlags)
       return "upstream-observability-2.5.3";
-    if (hasLegacyPhase || hasLegacyModuleInfo || hasLegacyDiagnosis || hasLegacyOutcome)
-      return "legacy-doctor-v1";
-    return "upstream-observability-2.5.3";
+    return "legacy-doctor-v1";
   }
   return "partial";
 }
@@ -922,9 +919,7 @@ export function parseRuntimeTraces(raw: unknown): RuntimeTraceReport[] {
     throw new RuntimeTraceError(
       "Wrong runtime trace document kind: build-report/MFDoctor report is not a runtime Observability report.",
     );
-  const reports = rawReports
-    .map(normalizeReport)
-    .filter((item): item is RuntimeTraceReport => item !== undefined);
+  const reports = rawReports.map(normalizeReport);
   if (reports.length === 0)
     throw new RuntimeTraceError(
       "Runtime trace JSON must contain at least one Observability-style report.",
@@ -972,9 +967,19 @@ export async function loadRuntimeTraceFile(filePath: string): Promise<RuntimeTra
         pointer: error.pointer,
       });
     }
+    const code =
+      typeof error === "object" && error !== null && "code" in error
+        ? String((error as NodeJS.ErrnoException).code ?? "")
+        : "";
+    const failureCode =
+      code === "ENOENT"
+        ? "not-found"
+        : code === "EACCES" || code === "EPERM"
+          ? "permission-denied"
+          : "read-failed";
     throw new RuntimeTraceError(`Unable to read runtime trace: ${resolved}`, {
       fileLabel: resolved,
-      failureCode: "malformed-json",
+      failureCode,
       pointer: "/",
     });
   } finally {
@@ -1212,7 +1217,6 @@ export function classifyRuntimeAttribution(
     owner === "unknown";
   const ownerProject =
     owner === "host" ? hostProject : owner === "remote" ? producerProject : undefined;
-  const ownerEvidenceProject = ownerProject;
   const projectName =
     !supportedOwner ||
     ownerHintConflict ||
@@ -1222,8 +1226,8 @@ export function classifyRuntimeAttribution(
     owner === "shared" ||
     owner === "unknown"
       ? "runtime"
-      : ownerEvidenceProject
-        ? ownerEvidenceProject.project.name
+      : ownerProject
+        ? ownerProject.project.name
         : ambiguousIdentity
           ? "runtime"
           : producerProject
@@ -1231,8 +1235,8 @@ export function classifyRuntimeAttribution(
             : !remoteName && hostProject
               ? hostProject.project.name
               : "runtime";
-  const attributedProjects = ownerEvidenceProject
-    ? [ownerEvidenceProject]
+  const attributedProjects = ownerProject
+    ? [ownerProject]
     : projectName !== "runtime"
       ? producerProject
         ? [producerProject]
@@ -1872,7 +1876,12 @@ export async function analyzeRuntime(options: {
       projects: projects.length,
       findings: findings.length,
     },
-    exitCode: findings.some((item) => item.severity === "error") ? 1 : 0,
+    exitCode:
+      report.status?.complete !== true
+        ? 2
+        : findings.some((item) => item.severity === "error")
+          ? 1
+          : 0,
     ...(evidence ? { evidence } : {}),
   };
 }

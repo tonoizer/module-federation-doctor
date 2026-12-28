@@ -3,6 +3,7 @@ import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import type { UnpluginContextMeta, UnpluginOptions } from "unplugin";
+import { asSinglePlugin } from "../helpers/plugin.js";
 import { rsbuildDoctor, viteDoctor } from "../../src/plugin.js";
 import type { ModuleFederationConfigLike, RuleSetting } from "../../src/types.js";
 
@@ -21,11 +22,6 @@ type VitePluginHooks = UnpluginOptions & {
   ) => Promise<void>;
   closeBundle?: (this: unknown) => Promise<void>;
 };
-
-function asSinglePlugin(value: UnpluginOptions | UnpluginOptions[]): UnpluginOptions {
-  expect(Array.isArray(value)).toBe(false);
-  return value as UnpluginOptions;
-}
 
 async function makeRoot(name: string): Promise<string> {
   const root = await fs.mkdtemp(path.join(os.tmpdir(), `mfdoctor-${name}-`));

@@ -25,32 +25,9 @@ minimumReleaseAge: 14400
 minimumReleaseAgeStrict: true
 # Fail closed when registry metadata does not provide a publication timestamp.
 minimumReleaseAgeIgnoreMissingTime: false
-# Dependabot/GHSA patch releases below are explicitly used by this lockfile.
-# Keep these entries exact; do not broaden this security exception by package
-# name or wildcard, and keep the ten-day minimum-release policy enabled.
-minimumReleaseAgeExclude:
-  # Vite+ 0.2.9 is the reviewed toolchain selected for the v1 build migration.
-  # Keep every exception exact so future Vite+ releases still wait ten days.
-  - vite-plus@0.2.9
-  - "@voidzero-dev/vite-plus-core@0.2.9"
-  - "@voidzero-dev/vite-plus-darwin-arm64@0.2.9"
-  - "@voidzero-dev/vite-plus-darwin-x64@0.2.9"
-  - "@voidzero-dev/vite-plus-linux-arm64-gnu@0.2.9"
-  - "@voidzero-dev/vite-plus-linux-arm64-musl@0.2.9"
-  - "@voidzero-dev/vite-plus-linux-x64-gnu@0.2.9"
-  - "@voidzero-dev/vite-plus-linux-x64-musl@0.2.9"
-  - "@voidzero-dev/vite-plus-win32-arm64-msvc@0.2.9"
-  - "@voidzero-dev/vite-plus-win32-x64-msvc@0.2.9"
-  - js-yaml@3.15.1 || 4.3.1
+# No age exclusions remain after aligning the Vite Plus toolchains.
 # Reject releases whose npm trust evidence is weaker than an earlier release.
 trustPolicy: no-downgrade
-# Vite 5.4.21 is the security backport for intentional Vite 5 compatibility cells.
-# It was published after Vite 7.1.11 adopted OIDC trusted publishing, so pnpm's
-# publish-date-based trust check treats the backport as a downgrade (provenance
-# vs trusted publisher) even though it is the correct Vite 5 patch line.
-# Keep this exact; do not broaden by package name or wildcard.
-trustPolicyExclude:
-  - vite@5.4.21
 # Re-check the lockfile against the registry; do not treat it as implicitly trusted.
 trustLockfile: false
 # Transitive dependencies must not come from arbitrary git repositories or URLs.
@@ -68,13 +45,14 @@ dangerouslyAllowAllBuilds: false
 # (which pins react-router 7.x). Drop this override when @rspress/core depends on
 # react-router >=8.3.0. react-router-dom has no 8.x release yet.
 # Dependabot alert #48 / GHSA-2v37-7h3g-55p8, nanoid <3.3.18 infinite loop when size is zero. Drop when upstream pins >=3.3.18.
-# Dependabot alerts #57/#59/#69, fast-uri <3.1.8 (GHSA-58mr-gqgx-xq4g,
+# Dependabot alerts #57/#59/#69, fast-uri <3.1.9 (GHSA-58mr-gqgx-xq4g,
 # GHSA-qw65-cvwx-89v3, GHSA-hrr3-gc8f-f4qj; also covers #49–#52). Drop when
-# upstream pins >=3.1.8.
-# Dependabot alerts #54/#55 / GHSA-82fw-gwwq-j7x9, vitest/@vitest/mocker
-# <4.1.11 path traversal via redirect mock. Root is already vite-plus 0.3.0 +
-# vitest 4.1.11; remaining 4.1.10 came from examples/compatibility/rolldown
-# (vite-plus@0.2.9). Drop when that cell pins vite-plus that includes >=4.1.11.
+# upstream pins >=3.1.9.
+# Vitest 4.x stays on 4.1.12 so @vitest/mocker includes the 4.1.12 advisory
+# fixes. Vite-plus 1.1.0 still pins the 5.0.3 line; override that line to
+# 5.0.5 so @vitest/browser and @vitest/ui include the server.fs.deny fix.
+# Drop the 4.x pins when the root test runner moves to Vitest 5, and drop
+# the 5.x pins when vite-plus depends on >=5.0.5.
 # Dependabot alerts #71/#72 / GHSA-85c8-ppgw-ccpr, GHSA-5gmw-xhrv-c9v3,
 # tinypool <=2.1.0 prototype-pollution gadgets to RCE. Exact pin from
 # oxfmt@0.62.0/0.64.0 via vite-plus. Drop when oxfmt pins tinypool >=2.1.2.
@@ -86,23 +64,33 @@ dangerouslyAllowAllBuilds: false
 # injection via line terminator after a comment token. Drop when
 # launch-editor pins >=1.11.0.
 overrides:
+  # GHSA-wp8c-jm64-5g84: use the compatible parent that supports parse5 8.
+  "rehype-raw@7.0.0>hast-util-raw": 9.2.2
+  "hast-util-raw@9.2.2>parse5": 8.1.1
   react-router: 8.3.0
   "nanoid@3": 3.3.18
-  "fast-uri@3": 3.1.8
+  "fast-uri@3": 3.1.9
   "tinypool@2.1.0": 2.1.2
   "source-map-js@1": 1.2.2
   "smol-toml@1": 1.9.0
   "shell-quote@1": 1.11.0
-  "vitest@4": 4.1.11
-  "@vitest/browser@4": 4.1.11
-  "@vitest/browser-preview@4": 4.1.11
-  "@vitest/expect@4": 4.1.11
-  "@vitest/mocker@4": 4.1.11
-  "@vitest/pretty-format@4": 4.1.11
-  "@vitest/runner@4": 4.1.11
-  "@vitest/snapshot@4": 4.1.11
-  "@vitest/spy@4": 4.1.11
-  "@vitest/utils@4": 4.1.11
+  # @module-federation/{enhanced,vite,rsbuild-plugin} 2.9.2 / 1.23.2 still pin
+  # dts-plugin 2.9.2. 2.9.7 pins undici 7.30.1 and ws 8.23.1.
+  "@module-federation/dts-plugin": 2.9.7
+  # GHSA-pj2v-wx4q-45vc: patched compatible Undici 7.x.
+  "undici@7.30.1": 7.30.4
+  # GHSA-6jpm-p5cq-9q44: patched Terser source-map handling.
+  "terser@5": 5.51.4
+  "vitest@4": 4.1.12
+  "@vitest/browser@4": 4.1.12
+  "@vitest/browser-preview@4": 4.1.12
+  "@vitest/expect@4": 4.1.12
+  "@vitest/mocker@4": 4.1.12
+  "@vitest/pretty-format@4": 4.1.12
+  "@vitest/runner@4": 4.1.12
+  "@vitest/snapshot@4": 4.1.12
+  "@vitest/spy@4": 4.1.12
+  "@vitest/utils@4": 4.1.12
 
 allowBuilds:
   "@parcel/watcher": false

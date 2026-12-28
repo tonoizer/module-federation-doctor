@@ -5728,13 +5728,6 @@
             "minimumCompleteness": "complete"
           },
           {
-            "predicate": "moduleFederation",
-            "layer": "declared",
-            "subjectKind": "project",
-            "minimumConfidence": "high",
-            "minimumCompleteness": "complete"
-          },
-          {
             "predicate": "bundler.name",
             "layer": "effective",
             "subjectKind": "project",
@@ -5767,7 +5760,7 @@
           }
         ]
       },
-      "evidenceReads": ["project.scope", "moduleFederation", "bundler.name", "bundler.splitChunks"],
+      "evidenceReads": ["project.scope", "bundler.name", "bundler.splitChunks"],
       "migrationNote": "Group 6; Absent plugin splitChunks facts → unknown; observed cacheGroups that do not target MF runtime/remoteEntry names → pass. Does not nag on chunks: \"async\" alone. Migrated through the evidence-aware rollout bridge with golden V1 parity in shadow and v2-compat modes."
     },
     {
@@ -10116,6 +10109,15 @@
           },
           {
             "name": "rspack"
+          },
+          {
+            "name": "rsbuild"
+          },
+          {
+            "name": "webpack"
+          },
+          {
+            "name": "modern"
           }
         ],
         "bundlers": [
@@ -10124,6 +10126,15 @@
           },
           {
             "name": "rspack"
+          },
+          {
+            "name": "rsbuild"
+          },
+          {
+            "name": "webpack"
+          },
+          {
+            "name": "modern"
           }
         ]
       },

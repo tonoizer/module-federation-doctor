@@ -14,8 +14,6 @@
 const CDP_BASE = 'http://localhost:9222';
 const IDLE_MS = 500;
 
-// ── argument parsing ──────────────────────────────────────────────────────────
-
 const args = process.argv.slice(2);
 
 function flagVal(flag) {
@@ -165,8 +163,6 @@ if (typeof WebSocket === 'undefined') {
   process.exit(1);
 }
 
-// ── CDP session ───────────────────────────────────────────────────────────────
-
 class Session {
   #ws;
   #nextId = 1;
@@ -218,8 +214,6 @@ class Session {
   }
 }
 
-// ── verify Chrome reachable ───────────────────────────────────────────────────
-
 try {
   await fetch(`${CDP_BASE}/json/version`);
 } catch {
@@ -233,8 +227,6 @@ try {
   );
   process.exit(1);
 }
-
-// ── get or create tab ─────────────────────────────────────────────────────────
 
 let tab;
 
@@ -256,8 +248,6 @@ if (tabId) {
 
 let session = new Session(tab.webSocketDebuggerUrl);
 await session.open();
-
-// ── log collection ────────────────────────────────────────────────────────────
 
 const logs = [];
 const stamp = () => new Date().toISOString();
@@ -332,8 +322,6 @@ session.on('Log.entryAdded', ({ entry }) => {
   });
 });
 
-// ── reusable network-idle waiter ──────────────────────────────────────────────
-
 let inflight = 0;
 let idleTimer = null;
 const idleCallbacks = new Set();
@@ -403,8 +391,6 @@ async function waitAfterAction(mode, maxMs = timeout) {
   lastWait = { earlyStop: true, timedOut: false };
 }
 
-// ── enable domains & navigate ─────────────────────────────────────────────────
-
 await Promise.all([
   session.send('Runtime.enable'),
   session.send('Network.enable'),
@@ -432,16 +418,13 @@ if (!tabId && targetUrl) {
   if (!disableEarlyStop && effectiveWaitUntil === 'networkidle') {
     await waitForNetworkIdle(navigateWaitBudgetMs);
   } else if (effectiveWaitUntil === 'domcontentloaded') {
-    // do nothing extra
+    // Page.navigate already waited for loadEventFired; DOMContentLoaded needs no extra wait.
   } else {
-    // timeout-only
     await new Promise((r) => setTimeout(r, timeout));
     lastWait = { earlyStop: false, timedOut: true };
   }
   timings.navigateMs = Date.now() - navigateStart;
 }
-
-// ── click element ─────────────────────────────────────────────────────────────
 
 let clickResult = null;
 
@@ -587,8 +570,6 @@ if (clickTarget) {
   timings.clickMs = Date.now() - clickStart;
 }
 
-// ── fill input (locate by placeholder) ───────────────────────────────────────
-
 let fillResult = null;
 
 if (fillArg) {
@@ -632,8 +613,6 @@ if (fillArg) {
 
   timings.fillMs = Date.now() - fillStart;
 }
-
-// ── select option (locate by placeholder) ────────────────────────────────────
 
 let selectResult = null;
 
@@ -717,8 +696,6 @@ if (selectArg) {
   timings.selectMs = Date.now() - selectStart;
 }
 
-// ── DOM dump (for Claude to identify selectors) ───────────────────────────────
-
 let domSnapshot = null;
 
 if (dumpDom) {
@@ -746,8 +723,6 @@ if (dumpDom) {
   });
   domSnapshot = JSON.parse(r?.result?.value ?? 'null');
 }
-
-// ── variable capture / eval ───────────────────────────────────────────────────
 
 let evalResult = null;
 if (evalExpr) {
@@ -846,7 +821,6 @@ if (varNames.length) {
   timings.varsMs = Date.now() - varsStart;
 }
 
-// ── close or keep tab ─────────────────────────────────────────────────────────
 // Default behaviour:
 //   new tab  (no --tab-id)  → close unless --keep-tab
 //   existing tab (--tab-id) → keep unless --close
@@ -854,8 +828,6 @@ if (varNames.length) {
 const shouldClose = closeTab || (!keepTab && !tabId);
 session.close();
 if (shouldClose) await fetch(`${CDP_BASE}/json/close/${tab.id}`);
-
-// ── output ────────────────────────────────────────────────────────────────────
 
 const elapsedMs = Date.now() - tStart;
 timings.totalMs = elapsedMs;

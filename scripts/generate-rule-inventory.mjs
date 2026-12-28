@@ -19,7 +19,6 @@ const document = {
   generatedFrom: "src/rule-inventory.ts",
   ruleCount: ruleInventoryIds.length,
   migratedCount: ALL_MIGRATED_RULE_IDS.length,
-  // V1 closeout: no compatibility exceptions remain to serialize.
   compatibilityExceptionCount: 0,
   compatibilityExceptions: [],
   rules: ruleInventory.map((entry) => ({
@@ -77,7 +76,9 @@ async function formatInventory(rawContent) {
     });
     return await fs.readFile(tempPath, "utf8");
   } finally {
-    await fs.unlink(tempPath).catch(() => {});
+    await fs.unlink(tempPath).catch((error) => {
+      if (error?.code !== "ENOENT") throw error;
+    });
   }
 }
 

@@ -111,7 +111,6 @@ describe("agent prompts", () => {
     expect(prompt).toContain(
       "- mfdoctor: https://mfdoctor.kevinbeier.com/rules/config/name-required",
     );
-    // Evidence values are bounded
     expect(prompt).toMatch(/note: x{120}…/);
   });
 
@@ -218,9 +217,21 @@ describe("agent prompts", () => {
         severity: "error",
         fingerprint: "d-error",
       }),
+      finding({
+        ruleId: "shared/candidate",
+        severity: "error",
+        fingerprint: "e-error-low-impact",
+      }),
     ];
     const top = selectTopFindings(findings, 3);
-    expect(top.map((item) => item.fingerprint)).toEqual(["a-error", "d-error", "b-warn"]);
+    // Errors outrank warnings. Among errors, correctness/security (4) outrank
+    // performance (2), so the low-impact error stays ahead of the warning.
+    expect(top.map((item) => item.fingerprint)).toEqual([
+      "a-error",
+      "d-error",
+      "e-error-low-impact",
+    ]);
+    expect(top.map((item) => item.fingerprint)).not.toContain("b-warn");
     const text = formatTopAgentPrompts(findings);
     expect(text).toContain("Agent prompts (top 3)");
     expect(text).toContain("# Fix: config/name-required");

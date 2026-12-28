@@ -137,7 +137,6 @@ export async function resolveOptions(options: DoctorOptions = {}): Promise<Resol
     options.profile === "demo" && ci ? "production" : options.profile;
   if (effectiveProfile) explicitExtends.push(effectiveProfile);
   const policy = await resolvePolicy(explicitExtends, root);
-  // Local / CLI `rules` override pack and preset maps.
   const rules = { ...policy.rules, ...options.rules };
   const sharedPolicy = serializeSharedPolicy(
     mergeSharedPolicy([

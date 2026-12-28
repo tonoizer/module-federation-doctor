@@ -1,5 +1,5 @@
 import type { GovernanceWaiverResolution } from "./governance-waivers.js";
-import { entryMatchesFinding, type BaselineEntry, type BaselineFile } from "./baseline.js";
+import { entryMatchesFinding, type BaselineFile } from "./baseline.js";
 import type { DoctorFinding } from "./types.js";
 import { IdentityValidationError } from "./identity.js";
 
@@ -64,13 +64,6 @@ function validateWaiverResolution(
   return waiver;
 }
 
-function matchingBaselineEntry(
-  finding: DoctorFinding,
-  baseline: BaselineFile | undefined,
-): BaselineEntry | undefined {
-  return baseline?.entries.find((entry) => entryMatchesFinding(entry, finding));
-}
-
 /**
  * Project baseline and governed-waiver decisions onto the unchanged V1
  * suppression fields. Baseline matching is delegated to the existing matcher;
@@ -82,7 +75,7 @@ export function projectV1Suppression(input: V1SuppressionProjectionInput): V1Sup
   if (input.findingLineageId !== undefined && !FINDING_LINEAGE_ID.test(input.findingLineageId))
     throw new IdentityValidationError("findingLineageId must be a v1 finding lineage ID.");
 
-  const baselineEntry = matchingBaselineEntry(finding, baseline);
+  const baselineEntry = baseline?.entries.find((entry) => entryMatchesFinding(entry, finding));
   const baselineMatched = baselineEntry !== undefined;
   const waiverLineageMatches =
     waiver !== undefined &&

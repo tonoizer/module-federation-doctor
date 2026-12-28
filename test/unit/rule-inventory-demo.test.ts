@@ -83,11 +83,13 @@ describe("rule inventory demo coverage (BL-10)", () => {
       path.join(root, "scripts/generate-rule-inventory.mjs"),
       "utf8",
     );
-    expect(generator).toContain("assertInventoryDemoCoverage");
+    expect(generator).toMatch(/assertInventoryDemoCoverage\(/);
     expect(generator).toContain("demo: entry.demo");
     expect(generator).toContain("scripts/demo-showcase.mjs");
     expect(generator).toContain("scripts/demo-standalone-findings.mjs");
     expect(generator).toContain("fixtures/adapters/cases.json");
+    const catalogs = await catalogSources();
+    expect(() => assertInventoryDemoCoverage(ruleInventory, catalogs)).not.toThrow();
   });
 });
 

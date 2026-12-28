@@ -1,10 +1,20 @@
+import { execFileSync } from "node:child_process";
 import fs from "node:fs/promises";
+import os from "node:os";
 import path from "node:path";
 import fg from "fast-glob";
 
 const write = process.argv.includes("--write");
 const check = !write;
 const repository = path.resolve(import.meta.dirname, "..");
+const vitePlusCli = path.join(repository, "node_modules/vite-plus/bin/vp");
+
+async function formatGermanTree(root) {
+  execFileSync(process.execPath, [vitePlusCli, "fmt", root], {
+    cwd: repository,
+    stdio: "pipe",
+  });
+}
 const docsApp = path.join(repository, "apps", "docs");
 const packageJson = JSON.parse(await fs.readFile(path.join(repository, "package.json"), "utf8"));
 const versionsConfig = JSON.parse(
@@ -243,7 +253,7 @@ function localizeFrontmatter(line) {
   return `${match[1]}: ${frontmatterTranslations.get(match[2]) ?? match[2]}`;
 }
 
-function renderGerman(relativePath, source) {
+function renderGerman(source) {
   const lines = source.split("\n");
   let inFrontmatter = false;
   let frontmatterEndIndex = -1;
@@ -263,16 +273,16 @@ function renderGerman(relativePath, source) {
 
   const insertion = frontmatterEndIndex >= 0 ? frontmatterEndIndex + 1 : 0;
   const marker = [
+    ...(frontmatterEndIndex >= 0 ? [""] : []),
     "<!-- mfdoctor locale: de. Technische Bezeichner, CLI-Flags, Regel-IDs, Links und Codebeispiele bleiben byte-kompatibel mit dem kanonischen englischen Vertrag. -->",
     "",
     "> Dies ist die deutsche mfdoctor-Dokumentation. Technische Bezeichner, CLI-Flags, Regel-IDs und Codebeispiele bleiben unverändert, damit die Inhalte zwischen den Sprachen vollständig kompatibel bleiben. Verwenden Sie den Sprachumschalter für die kanonische englische Fassung.",
     "",
   ];
-  const bodyStart = insertion >= 0 ? insertion : 0;
-  localized.splice(bodyStart, 0, ...marker);
+  localized.splice(insertion, 0, ...marker);
   return `${localized
     .join("\n")
-    .replace(/\n{4,}/g, "\n\n\n")
+    .replace(/\n{3,}/g, "\n\n")
     .trimEnd()}\n`;
 }
 
@@ -295,27 +305,38 @@ for (const snapshot of snapshots) {
     })
   ).sort();
   totalPages += files.length;
-  for (const relativePath of files) {
-    const source = await fs.readFile(path.join(englishRoot, relativePath), "utf8");
-    const expected = renderGerman(relativePath, source);
-    const output = path.join(germanRoot, relativePath);
-    const current = await fs.readFile(output, "utf8").catch(() => "");
-    if (check) {
-      if (!current) {
-        process.stderr.write(
-          `Generated German doc is missing: ${path.relative(repository, output)}\n`,
-        );
-        drift = true;
-      } else if (!current.includes("<!-- mfdoctor locale: de.")) {
-        process.stderr.write(
-          `Generated German doc is missing its locale marker: ${path.relative(repository, output)}\n`,
-        );
-        drift = true;
-      }
-    } else {
+  const expectedRoot = check
+    ? await fs.mkdtemp(path.join(os.tmpdir(), "mfdoctor-german-docs-"))
+    : germanRoot;
+  try {
+    for (const relativePath of files) {
+      const source = await fs.readFile(path.join(englishRoot, relativePath), "utf8");
+      const expected = renderGerman(source);
+      const output = path.join(expectedRoot, relativePath);
       await fs.mkdir(path.dirname(output), { recursive: true });
       await fs.writeFile(output, expected);
     }
+    await formatGermanTree(expectedRoot);
+    if (check) {
+      for (const relativePath of files) {
+        const output = path.join(germanRoot, relativePath);
+        const expected = await fs.readFile(path.join(expectedRoot, relativePath), "utf8");
+        const current = await fs.readFile(output, "utf8").catch(() => "");
+        if (!current) {
+          process.stderr.write(
+            `Generated German doc is missing: ${path.relative(repository, output)}\n`,
+          );
+          drift = true;
+        } else if (current !== expected) {
+          process.stderr.write(
+            `Generated German doc drift: ${path.relative(repository, output)}\n`,
+          );
+          drift = true;
+        }
+      }
+    }
+  } finally {
+    if (check) await fs.rm(expectedRoot, { recursive: true, force: true });
   }
 
   const existing = await fg("**/*.{md,mdx}", {

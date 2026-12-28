@@ -119,6 +119,7 @@ function digest(value: string): string {
 }
 
 function optionalScope(identity: AnySemanticIdentity): IdentityCorrelationScope {
+  // Optional correlation fields live on kind-specific identities, not the shared base.
   const value = identity as unknown as Record<string, unknown>;
   const environmentKey =
     identity.kind === "environment"

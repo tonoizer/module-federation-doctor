@@ -9,7 +9,6 @@ const root = process.cwd();
 const packageJson = JSON.parse(await fs.readFile(path.join(root, "package.json"), "utf8"));
 const temporary = await fs.mkdtemp(path.join(os.tmpdir(), "mfdoctor-pack-"));
 const packageManager = process.platform === "win32" ? "pnpm.cmd" : "pnpm";
-const packageManagerArgs = [];
 const npxCommand = process.platform === "win32" ? "npx.cmd" : "npx";
 const npmCommand = process.platform === "win32" ? "npm.cmd" : "npm";
 // Packing also exercises temporary directories and installed tarball consumers,
@@ -121,7 +120,7 @@ try {
   await assertPortableReadme(files);
   assertAgentPlaybook(files);
   await assertAgentPlaybookContent();
-  run(packageManager, [...packageManagerArgs, "pack", "--pack-destination", temporary], root);
+  run(packageManager, ["pack", "--pack-destination", temporary], root);
   const archive = (await fs.readdir(temporary)).find((file) => file.endsWith(".tgz"));
   assert(archive, "pnpm pack did not create a tarball");
   const tarball = path.join(temporary, archive);
@@ -271,6 +270,7 @@ const schemaTitles = {
   baseline: "mfdoctor fingerprint baseline",
   "build-artifact-deployment": "mfdoctor build artifact deployment correlation",
   capabilities: "mfdoctor CLI capabilities",
+  compare: "mfdoctor manifest compare result",
   config: "mfdoctor canonical config v1",
   evidence: "mfdoctor evidence protocol v2",
   "finding-lineage": "mfdoctor finding lineage and history",
@@ -282,6 +282,7 @@ const schemaTitles = {
   probe: "mfdoctor manifest probe result",
   project: "mfdoctor project facts",
   report: "mfdoctor report",
+  "rule-inventory": "mfdoctor rule migration inventory",
   "runtime-capture": "mfdoctor external runtime capture v1",
   "runtime-identity-correlation": "mfdoctor runtime identity correlation",
   "runtime-trace": "mfdoctor runtime trace correlation summary",
@@ -291,6 +292,7 @@ const schemaImports = {
   baseline: await import("@tonoizer/mfdoctor/schemas/baseline.schema.json", { with: { type: "json" } }),
   "build-artifact-deployment": await import("@tonoizer/mfdoctor/schemas/build-artifact-deployment.schema.json", { with: { type: "json" } }),
   capabilities: await import("@tonoizer/mfdoctor/schemas/capabilities.schema.json", { with: { type: "json" } }),
+  compare: await import("@tonoizer/mfdoctor/schemas/compare.schema.json", { with: { type: "json" } }),
   config: await import("@tonoizer/mfdoctor/schemas/config.schema.json", { with: { type: "json" } }),
   evidence: await import("@tonoizer/mfdoctor/schemas/evidence.schema.json", { with: { type: "json" } }),
   "finding-lineage": await import("@tonoizer/mfdoctor/schemas/finding-lineage.schema.json", { with: { type: "json" } }),
@@ -302,6 +304,7 @@ const schemaImports = {
   probe: await import("@tonoizer/mfdoctor/schemas/probe.schema.json", { with: { type: "json" } }),
   project: await import("@tonoizer/mfdoctor/schemas/project.schema.json", { with: { type: "json" } }),
   report: await import("@tonoizer/mfdoctor/schemas/report.schema.json", { with: { type: "json" } }),
+  "rule-inventory": await import("@tonoizer/mfdoctor/schemas/rule-inventory.schema.json", { with: { type: "json" } }),
   "runtime-capture": await import("@tonoizer/mfdoctor/schemas/runtime-capture.schema.json", { with: { type: "json" } }),
   "runtime-identity-correlation": await import("@tonoizer/mfdoctor/schemas/runtime-identity-correlation.schema.json", { with: { type: "json" } }),
   "runtime-trace": await import("@tonoizer/mfdoctor/schemas/runtime-trace.schema.json", { with: { type: "json" } }),
@@ -378,7 +381,7 @@ assert.equal(rspackChain.length, 1);
 assert.equal(rspackChain[0][0], "module-federation-doctor");
 `,
   );
-  const consumerPnpmArgs = [...packageManagerArgs, "--dir", consumer];
+  const consumerPnpmArgs = ["--dir", consumer];
   // Keep pnpm's project lookup anchored at the mfdoctor workspace. A temp
   // consumer can otherwise inherit an unrelated parent packageManager field
   // (for example yarn in a user's home package.json).

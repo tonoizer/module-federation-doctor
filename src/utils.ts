@@ -5,7 +5,10 @@ import type { DoctorFinding, SourceLocation } from "./types.js";
 const SECRET_KEY = /token|cookie|authorization|password|secret|api[-_]?key/i;
 /** Bounded quantifiers keep credential scrubbing linear on untrusted strings. */
 const CREDENTIAL_URL = /([a-z][a-z0-9+.-]{0,32}:\/\/)([^/\s:@]{1,256}):([^/\s@]{1,256})@/gi;
-const SECRET_QUERY = /([?&](?:token|authorization|password|secret|api[-_]?key)=)[^&#\s]{0,2048}/gi;
+const SECRET_QUERY =
+  /([?&](?:token|authorization|password|secret|api[-_]?key|signature|sig)=)[^&#\s]{0,2048}/gi;
+/** Free-text bearer credentials. Requires a token-shaped value so prose stays intact. */
+const BEARER_TOKEN = /\bBearer\s+[A-Za-z0-9._~+/=-]{16,2048}/gi;
 
 export function normalizePath(value: string): string {
   return value.replaceAll("\\", "/").replace(/^\.\/+/, "");
@@ -16,11 +19,17 @@ export function compareCodePoint(left: string, right: string): number {
   return left < right ? -1 : left > right ? 1 : 0;
 }
 
+/** Escape one JSON Pointer segment (`~` → `~0`, `/` → `~1`). */
+export function escapeJsonPointerSegment(segment: string): string {
+  return segment.replaceAll("~", "~0").replaceAll("/", "~1");
+}
+
 export function callPublicConfig<T>(fn: (() => T) | undefined): T | undefined {
   if (typeof fn !== "function") return undefined;
   try {
     return fn();
   } catch {
+    // Bundler config getters are user code. A throw means the value was not observed.
     return undefined;
   }
 }
@@ -51,7 +60,8 @@ export function redact(value: unknown, root?: string, key = ""): unknown {
   if (typeof value === "string") {
     let result = value
       .replace(CREDENTIAL_URL, "$1[REDACTED]@")
-      .replace(SECRET_QUERY, "$1[REDACTED]");
+      .replace(SECRET_QUERY, "$1[REDACTED]")
+      .replace(BEARER_TOKEN, "Bearer [REDACTED]");
     if (root) result = result.replaceAll(root, ".");
     return result;
   }
@@ -81,7 +91,7 @@ export function redactRuntimeUrl(value: string): string {
     return url.href;
   } catch {
     // Prefer URL parsing above; fall back without the credential regex on junk input.
-    return value.replace(SECRET_QUERY, "$1[REDACTED]");
+    return value.replace(SECRET_QUERY, "$1[REDACTED]").replace(BEARER_TOKEN, "Bearer [REDACTED]");
   }
 }
 

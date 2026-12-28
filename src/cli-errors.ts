@@ -239,7 +239,6 @@ export function writeCliError(
 }
 
 function classifyThrownError(error: unknown): CliError {
-  if (error instanceof CliError) return error;
   if (error instanceof EvidenceReaderError) return classifyEvidenceError(error);
   if (error instanceof ProbeError) return classifyProbeError(error);
   if (error instanceof RuntimeTraceError) return classifyRuntimeTraceError(error);
@@ -356,11 +355,14 @@ function classifyProbeError(error: ProbeError): CliError {
 function classifyRuntimeTraceError(error: RuntimeTraceError): CliError {
   const missingProjects = /No project reports matched/i.test(error.message);
   if (missingProjects) return noProjectReportsError("runtime");
-  const notFound = error.failureCode === "not-found";
+  const unreadable =
+    error.failureCode === "not-found" ||
+    error.failureCode === "permission-denied" ||
+    error.failureCode === "read-failed";
   return new CliError({
-    code: notFound ? "io-error" : "invalid-report",
+    code: unreadable ? "io-error" : "invalid-report",
     message: error.message,
-    fix: notFound
+    fix: unreadable
       ? "Pass a readable Observability/runtime trace JSON path as the first argument, or set `DoctorOptions.runtimeTrace` in mfdoctor.config."
       : "Supply a schema-valid runtime trace (not a doctor report). See `mfdoctor capabilities` runtime prerequisites.",
     next: "mfdoctor runtime ./trace.json .mf/doctor/**/project.json",

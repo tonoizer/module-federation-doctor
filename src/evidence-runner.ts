@@ -492,10 +492,7 @@ export async function runEvidenceAwareRules(
       }
       const prerequisite = requirementState(rule.meta.prerequisites, query);
       const unknownCeiling = rule.meta.confidenceCeiling === "unknown";
-      const confidence = capConfidence(
-        prerequisite.confidence as never,
-        rule.meta.confidenceCeiling,
-      );
+      const confidence = capConfidence(prerequisite.confidence, rule.meta.confidenceCeiling);
       if (
         !prerequisite.ok ||
         (!unknownCeiling && confidence === "unknown") ||
@@ -568,6 +565,8 @@ export async function runEvidenceAwareRules(
               : (confidence as Exclude<typeof confidence, "unknown">),
           completeness: "complete",
           ...(decision.findings ? { findings: decision.findings } : {}),
+          // Pass/fail evaluations keep an unknown ceiling as confidence "unknown",
+          // which RulePassResult/RuleFailResult currently exclude.
         } as RuleEvaluationResult);
       } catch (error) {
         if (input.analysisBudget && !input.analysisBudget.checkWallTime()) {

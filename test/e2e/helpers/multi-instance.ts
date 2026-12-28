@@ -63,6 +63,7 @@ export const MULTI_INSTANCE_FIXTURES = runtimeFixtures.filter(
 
 export const ADAPTER_FIXTURES = runtimeFixtures.filter((fixture) => fixture.instances.length === 1);
 
+// Doctor project JSON is read as an open document; callers only touch known fields.
 type JsonRecord = Record<string, any>;
 
 function readDoctorProject(fixture: MatrixFixture): JsonRecord {

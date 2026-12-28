@@ -65,8 +65,11 @@ async function readJson(file: string): Promise<unknown> {
 async function readPackage(root: string): Promise<PackageJson> {
   try {
     return (await readJson(path.join(root, "package.json"))) as PackageJson;
-  } catch {
-    return {};
+  } catch (error) {
+    const code = (error as NodeJS.ErrnoException).code;
+    if (code === "ENOENT") return {};
+    if (error instanceof SyntaxError) return {};
+    throw error;
   }
 }
 
@@ -82,8 +85,16 @@ export async function installedVersions(
       const packageFile = await findPackageFile(entry, root);
       const value = (await readJson(packageFile)) as { version?: string };
       if (value.version) installed[name] = value.version;
-    } catch {
-      // Package can be absent or not expose a resolvable runtime entry.
+    } catch (error) {
+      const code = (error as NodeJS.ErrnoException).code;
+      if (
+        code === "MODULE_NOT_FOUND" ||
+        code === "ERR_PACKAGE_PATH_NOT_EXPORTED" ||
+        code === "ENOENT" ||
+        error instanceof SyntaxError
+      )
+        continue;
+      throw error;
     }
   }
   return installed;
@@ -241,10 +252,16 @@ type AstNode = {
 
 function parserLanguage(file: string): "js" | "jsx" | "ts" | "tsx" | "dts" {
   const normalized = file.toLowerCase();
-  if (normalized.endsWith(".d.ts")) return "dts";
+  if (
+    normalized.endsWith(".d.ts") ||
+    normalized.endsWith(".d.mts") ||
+    normalized.endsWith(".d.cts")
+  )
+    return "dts";
   if (normalized.endsWith(".tsx")) return "tsx";
   if (normalized.endsWith(".jsx")) return "jsx";
-  if (normalized.endsWith(".ts")) return "ts";
+  if (normalized.endsWith(".ts") || normalized.endsWith(".mts") || normalized.endsWith(".cts"))
+    return "ts";
   return "js";
 }
 
@@ -483,9 +500,8 @@ function registerRequireBinding(
   declaration: AstNode,
   lexicalScope: BindingScope,
   targetScope: BindingScope,
-  context: BindingRegistrationContext | undefined,
+  context: BindingRegistrationContext,
 ): void {
-  if (!context) return;
   const specifier = requireSpecifier(declaration.init, lexicalScope, context.fileIsDeclaration);
   if (!specifier) return;
   recordSpecifier(context.scan, specifier, false, context.file, "import");
@@ -1113,9 +1129,11 @@ async function runtimeTraceHints(
   runtimeTrace: string | undefined,
 ): Promise<{ packages: string[]; remotes: string[]; used: boolean }> {
   if (!runtimeTrace) return { packages: [], remotes: [], used: false };
+  let RuntimeTraceErrorClass: (new (...args: never[]) => Error) | undefined;
   try {
-    const { loadRuntimeTraceFile } = await import("./runtime-trace.js");
-    const reports = await loadRuntimeTraceFile(runtimeTrace);
+    const runtimeTraceModule = await import("./runtime-trace.js");
+    RuntimeTraceErrorClass = runtimeTraceModule.RuntimeTraceError;
+    const reports = await runtimeTraceModule.loadRuntimeTraceFile(runtimeTrace);
     const packages = new Set<string>();
     const remotes = new Set<string>();
     for (const item of reports) {
@@ -1137,10 +1155,17 @@ async function runtimeTraceHints(
       remotes: [...remotes].sort(compareCodePoint),
       used: reports.length > 0,
     };
-  } catch {
-    // Opt-in runtimeTrace must use the same adapter as `mfdoctor runtime`, but
-    // invalid/missing traces must not break offline check; partial-analysis covers gaps.
-    return { packages: [], remotes: [], used: false };
+  } catch (error) {
+    // Opt-in runtimeTrace must use the same adapter as `mfdoctor runtime`.
+    // A missing or unreadable trace stays a quiet miss; malformed JSON is the
+    // current offline fallback until the incomplete-analysis path owns it.
+    if (
+      error instanceof SyntaxError ||
+      (RuntimeTraceErrorClass !== undefined && error instanceof RuntimeTraceErrorClass) ||
+      (error as NodeJS.ErrnoException).code === "ENOENT"
+    )
+      return { packages: [], remotes: [], used: false };
+    throw error;
   }
 }
 

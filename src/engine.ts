@@ -243,7 +243,10 @@ async function persistFailureReport(
     await writeFederationReports(report, directory, emitFormats, { write });
     return { wrote: write, printed };
   } catch (error) {
-    if (write) await fs.rm(sarifPath, { force: true }).catch(() => undefined);
+    if (write)
+      await fs.rm(sarifPath, { force: true }).catch((rmError: NodeJS.ErrnoException) => {
+        if (rmError.code !== "ENOENT") throw rmError;
+      });
     process.stderr.write(
       `mfdoctor could not write the current failure report: ${errorMessage(error)}\n`,
     );
@@ -1120,7 +1123,7 @@ async function analyzeFederationImpl(
           (project.imports?.sourceReadFailures?.length ?? 0) > 0,
       );
 
-    if (rolloutMode === "legacy" || rolloutMode === "shadow") {
+    if (rolloutMode === "legacy" || rolloutMode === "shadow" || rolloutMode === "v2-preview") {
       legacyFederationFindings = legacyFederationFindings.concat(
         legacyFederationFindingsForGroup(
           projectGroup,

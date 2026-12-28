@@ -90,8 +90,15 @@ function federationEvidenceRule(id: MigratedFederationEvidenceRuleId): EvidenceA
   return {
     meta: requireRuleInventoryEntry(id),
     async evaluate(context: EvidenceRuleContext) {
-      const oracleFindings =
-        (context.options.oracleFindings as readonly FederationOracleFinding[] | undefined) ?? [];
+      const injected = context.options.oracleFindings;
+      if (!Array.isArray(injected)) {
+        return {
+          outcome: "unknown" as const,
+          reason: `Federation oracle findings were not provided for ${id}.`,
+          reasonCode: "evidence-inconclusive" as const,
+        };
+      }
+      const oracleFindings = injected as readonly FederationOracleFinding[];
       const findings = filterOracleFindingsForSubject(oracleFindings, id, context.subject).map(
         toOracleEvidenceFinding,
       );
@@ -105,9 +112,8 @@ function federationEvidenceRule(id: MigratedFederationEvidenceRuleId): EvidenceA
   };
 }
 
-const migratedFederationEvidenceRules: readonly EvidenceAwareRule[] = MIGRATED_GROUP4_RULE_IDS.map(
-  (id) => federationEvidenceRule(id),
-);
+export const migratedFederationEvidenceRules: readonly EvidenceAwareRule[] =
+  MIGRATED_GROUP4_RULE_IDS.map((id) => federationEvidenceRule(id));
 
 export const migratedFederationEvidenceRuleIds: ReadonlySet<string> = new Set(
   migratedFederationEvidenceRules.map((rule) => rule.meta.id),

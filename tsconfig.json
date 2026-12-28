@@ -17,6 +17,12 @@
     "resolveJsonModule": true,
     "types": ["node", "vitest/globals"]
   },
-  "include": ["src", "test", "vite.config.ts", "fixtures/public-path-non-string"],
+  "include": [
+    "src",
+    "test",
+    "vite.config.ts",
+    "fixtures/public-path-non-string",
+    "scripts/pnpm-policy-contract.ts"
+  ],
   "exclude": ["dist", "node_modules"]
 }

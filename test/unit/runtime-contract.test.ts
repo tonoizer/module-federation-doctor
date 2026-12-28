@@ -80,6 +80,43 @@ describe("runtime Observability contract fixtures", () => {
     ]);
   });
 
+  it("redacts secrets, localhost URLs, stacks, and timestamps from raw capture bytes", async () => {
+    const rawDir = await fs.mkdtemp(path.join(os.tmpdir(), "mfdoctor-raw-capture-"));
+    const outputDir = await fs.mkdtemp(path.join(os.tmpdir(), "mfdoctor-sanitized-capture-"));
+    const raw = JSON.parse(
+      await fs.readFile(path.join(fixtureRoot, "current-2.5.3.json"), "utf8"),
+    ) as Record<string, unknown>;
+    raw.traceId = "raw-secret-trace";
+    raw.startedAt = 1_800_000_000_000;
+    raw.updatedAt = 1_800_000_000_100;
+    raw.errorStack = "Error: boom\n    at /Users/demo/app.js:1:1";
+    raw.errorMessage = "Bearer secret-token failed at http://localhost:3001/mf-manifest.json";
+    await fs.writeFile(path.join(rawDir, "upstream-component-success.json"), JSON.stringify(raw));
+    await fs.copyFile(
+      path.join(fixtureRoot, "snapshot-failure-2.5.3.json"),
+      path.join(rawDir, "upstream-snapshot-failure.json"),
+    );
+    await fs.copyFile(
+      path.join(fixtureRoot, "partial-devtools.json"),
+      path.join(rawDir, "upstream-devtools-partial.json"),
+    );
+    await execFileAsync(process.execPath, [
+      "scripts/capture-runtime-observability-fixtures.mjs",
+      rawDir,
+      outputDir,
+    ]);
+    const rawBytes = await fs.readFile(path.join(rawDir, "upstream-component-success.json"));
+    const sanitized = await fs.readFile(path.join(outputDir, "current-2.5.3.json"), "utf8");
+    expect(sanitized).not.toContain("secret-token");
+    expect(sanitized).not.toContain("localhost:3001");
+    expect(sanitized).not.toContain("/Users/demo/app.js");
+    expect(sanitized).not.toContain("1800000000000");
+    expect(sanitized).toContain("Bearer [REDACTED]");
+    const rawDigest = crypto.createHash("sha256").update(rawBytes).digest("hex");
+    const sanitizedDigest = crypto.createHash("sha256").update(sanitized).digest("hex");
+    expect(rawDigest).not.toBe(sanitizedDigest);
+  });
+
   it("preserves the serialized upstream success report and relationships", async () => {
     const report = await readFixture("current-2.5.3.json");
     const summary = report.summary as Record<string, unknown>;

@@ -90,8 +90,10 @@ async function resolveLocalPluginFile(
 async function readPluginSource(filePath: string): Promise<string | undefined> {
   try {
     return await fs.readFile(filePath, "utf8");
-  } catch {
-    return undefined;
+  } catch (error) {
+    const code = (error as NodeJS.ErrnoException).code;
+    if (code === "ENOENT" || code === "EISDIR") return undefined;
+    throw error;
   }
 }
 
@@ -127,7 +129,6 @@ export function inspectPluginFactory(source: string): PluginContractStatus {
   if (/\bexport\s+default\s*\{\s*\}/.test(text))
     return { kind: "invalid-factory", reason: "missing-name" };
 
-  // `export default { ... }` object plugin (registerPlugins style).
   const objectPlugin = text.match(/\bexport\s+default\s*\{([\s\S]*?)\n\}/);
   if (objectPlugin) {
     const body = objectPlugin[1] ?? "";
@@ -135,7 +136,6 @@ export function inspectPluginFactory(source: string): PluginContractStatus {
     return { kind: "ok" };
   }
 
-  // Factory that returns an object literal we can see.
   const returnObject = [...text.matchAll(/\breturn\s*\{([\s\S]*?)\}/g)].map(
     (match) => match[1] ?? "",
   );
@@ -167,7 +167,7 @@ export function inspectPluginFactory(source: string): PluginContractStatus {
   return { kind: "skip", reason: "ambiguous" };
 }
 
-function hookDefined(source: string, hook: "createScript" | "createLink" | "fetch"): boolean {
+function hookDefined(source: string, hook: "createScript" | "createLink"): boolean {
   const pattern = new RegExp(`(?:\\b${hook}\\s*[:(]|['"\`]${hook}['"\`]\\s*:)`);
   return pattern.test(source);
 }

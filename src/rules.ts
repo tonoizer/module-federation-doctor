@@ -11,7 +11,6 @@ import {
   hasBridgeVueServerEntry,
   hasReactDomPrefixShare,
   hasSharedPackage,
-  hasSharedReactRouter,
   hasVueBridgeSsrFreshContextHints,
   isBridgeRouterEnabled,
   isNodeOrSsrTarget,
@@ -55,7 +54,7 @@ import {
   findingDetails,
   type FindingDetailsAttachment,
 } from "./finding-details.js";
-import { packageName as npmPackageName, publicExposeKeys } from "./normalize.js";
+import { cleanSharedRange, packageName as npmPackageName, publicExposeKeys } from "./normalize.js";
 import { findShareRewriteOverlaps } from "./share-rewrite.js";
 import { duplicateFederationInstanceGroups } from "./federation-instance.js";
 import { enhancedRemotesMissingStats } from "./run-status.js";
@@ -84,8 +83,10 @@ async function readCollectedSource(
   const root = context.root ?? context.facts.project.root;
   try {
     return await fs.readFile(path.join(root, file), "utf8");
-  } catch {
-    return undefined;
+  } catch (error) {
+    const code = (error as NodeJS.ErrnoException).code;
+    if (code === "ENOENT" || code === "EISDIR") return undefined;
+    throw error;
   }
 }
 
@@ -522,10 +523,6 @@ function report(
       ? { detailsSchema: typed.detailsSchema, details: typed.details as Record<string, unknown> }
       : {}),
   });
-}
-
-function cleanRange(range: string): string {
-  return range === "*" || range === "workspace:*" ? "*" : range.replace(/^workspace:/, "");
 }
 
 function optionBoolean(options: Record<string, unknown>, key: string): boolean | undefined {
@@ -1156,7 +1153,10 @@ export const builtInRules: DoctorRule[] = [
       if (shouldSkipFragmentRemoteEntryInvalid(context, remote.entry)) continue;
       if (
         !remote.version &&
-        (!remote.entry || (!remote.entry.includes("@") && !/^https?:\/\//.test(remote.entry)))
+        (!remote.entry ||
+          (!remote.entry.includes("@") &&
+            !/^https?:\/\//.test(remote.entry) &&
+            !/^\/\/[^/\s]/.test(remote.entry)))
       )
         report(
           context,
@@ -1585,7 +1585,7 @@ export const builtInRules: DoctorRule[] = [
               onDisk = true;
               break;
             } catch {
-              // Try the next extension/index candidate.
+              // Missing candidate; try the next extension or index path.
             }
           }
         }
@@ -2147,7 +2147,6 @@ export const builtInRules: DoctorRule[] = [
     if (optionBoolean(context.options, "allowSplitChunks") === true) return;
     const splitChunks = context.facts.bundler.splitChunks;
     if (!splitChunks) return;
-    void mf(context);
     const conflicts = conflictingSplitChunksCacheGroups(splitChunks, context.facts);
     if (conflicts.length === 0) return;
     report(
@@ -2383,13 +2382,15 @@ export const builtInRules: DoctorRule[] = [
   }),
   createRule("shared/version-unsatisfied", "error", (context) => {
     for (const [name, shared] of Object.entries(mf(context)?.shared ?? {})) {
-      const installed = context.facts.dependencies.installed[name];
+      const installed =
+        context.facts.dependencies.installed[name] ??
+        context.facts.dependencies.installed[npmPackageName(name)];
       if (
         installed &&
         typeof shared.requiredVersion === "string" &&
         semver.valid(installed) &&
-        semver.validRange(cleanRange(shared.requiredVersion)) &&
-        !semver.satisfies(installed, cleanRange(shared.requiredVersion))
+        semver.validRange(cleanSharedRange(shared.requiredVersion)) &&
+        !semver.satisfies(installed, cleanSharedRange(shared.requiredVersion))
       )
         report(
           context,
@@ -2904,9 +2905,7 @@ export const builtInRules: DoctorRule[] = [
       if (allowlist.has(specifier)) continue;
       // Exact shared key for the subpath means MF can negotiate that specifier.
       if (sharedKeys.has(specifier)) continue;
-      const root = specifier.startsWith("@")
-        ? specifier.split("/").slice(0, 2).join("/")
-        : (specifier.split("/")[0] ?? specifier);
+      const root = npmPackageName(specifier);
       // React subpaths have a focused error-level prefix rule. Bridge React DOM
       // v18/v19 has its dedicated error rule. Keep the generic warning only when
       // neither focused rule applies (for example a custom package or a non-gap
@@ -3154,8 +3153,8 @@ export const builtInRules: DoctorRule[] = [
     if (!isReactBridgeProject(context.facts)) return;
     if (!isBridgeRouterEnabled(context.facts)) return;
     const shared = mf(context)?.shared;
-    if (!hasSharedReactRouter(shared)) return;
     const keys = sharedReactRouterKeys(shared);
+    if (keys.length === 0) return;
     report(
       context,
       "Bridge router is enabled while React Router is also declared in `shared`, which can duplicate router runtimes.",

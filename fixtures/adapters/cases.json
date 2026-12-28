@@ -14,31 +14,57 @@
         "config/remote-http-insecure",
         "config/remote-manifest-recommended",
         "reliability/version-first-offline-remotes"
-      ]
+      ],
+      "findingIds": [
+        "config/async-boundary-missing",
+        "config/js-remote-without-type-urls",
+        "config/remote-http-insecure",
+        "config/remote-manifest-recommended",
+        "reliability/version-first-offline-remotes",
+        "shared/prefix-share-recommended",
+        "vite/server-origin"
+      ],
+      "summary": { "errors": 2, "warnings": 3, "info": 2 },
+      "incompleteReasons": ["partial-bundler"]
     },
     {
       "bundler": "webpack",
       "filter": "@mfdoctor-standalone/webpack",
       "dir": "examples/standalone-findings/webpack",
-      "ruleIds": ["shared/version-unsatisfied", "shared/singleton-risk"]
+      "ruleIds": ["shared/version-unsatisfied", "shared/singleton-risk"],
+      "findingIds": [
+        "artifact/types-missing",
+        "shared/singleton-risk",
+        "shared/version-unsatisfied"
+      ],
+      "summary": { "errors": 2, "warnings": 3, "info": 0 },
+      "incompleteReasons": []
     },
     {
       "bundler": "rspack",
       "filter": "@mfdoctor-standalone/rspack",
       "dir": "examples/standalone-findings/rspack",
-      "ruleIds": ["shared/version-unsatisfied", "shared/singleton-risk"]
+      "ruleIds": ["shared/version-unsatisfied", "shared/singleton-risk"],
+      "findingIds": ["shared/singleton-risk", "shared/version-unsatisfied"],
+      "summary": { "errors": 2, "warnings": 2, "info": 0 },
+      "incompleteReasons": []
     },
     {
       "bundler": "rsbuild",
       "filter": "@mfdoctor-standalone/rsbuild",
       "dir": "examples/standalone-findings/rsbuild",
-      "ruleIds": ["shared/eager-without-singleton", "shared/singleton-risk"]
+      "ruleIds": ["shared/eager-without-singleton", "shared/singleton-risk"],
+      "findingIds": ["shared/eager-without-singleton", "shared/singleton-risk"],
+      "summary": { "errors": 0, "warnings": 4, "info": 0 },
+      "incompleteReasons": []
     },
     {
       "bundler": "modern",
       "filter": "@mfdoctor-standalone/modern",
       "dir": "examples/standalone-findings/modern",
       "ruleIds": ["shared/version-unsatisfied", "shared/singleton-risk"],
+      "findingIds": ["shared/singleton-risk", "shared/version-unsatisfied"],
+      "summary": { "errors": 2, "warnings": 2, "info": 0 },
       "incompleteReasons": ["partial-bundler"]
     }
   ]

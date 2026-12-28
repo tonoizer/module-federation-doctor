@@ -1346,7 +1346,7 @@
         "https://module-federation.io/guide/basic/manifest-snapshot.html",
         "https://module-federation.io/blog/node"
       ],
-      "supportedBundlers": ["vite", "rspack"]
+      "supportedBundlers": ["vite", "rspack", "rsbuild", "webpack", "modern"]
     },
     {
       "category": "correctness",

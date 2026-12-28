@@ -6,8 +6,6 @@
 
 import type { DoctorSharedPolicy, ImportDepth } from "./types.js";
 
-export type { DoctorSharedPolicy, ImportDepth };
-
 export const DEFAULT_IMPORT_DEPTH: ImportDepth = "local-graph";
 
 /** Packages never flagged as unused / host-gap by default (JSX may omit explicit imports). */

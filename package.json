@@ -1,6 +1,6 @@
 {
   "name": "@tonoizer/mfdoctor",
-  "version": "2.0.4",
+  "version": "2.0.5",
   "description": "Module Federation diagnostics for Vite, Rolldown/Vite Plus, Rspack, Rsbuild, Webpack, and Modern.js",
   "type": "module",
   "bin": {
@@ -219,13 +219,14 @@
     "docs:build": "vp run --filter @tonoizer/mfdoctor-docs build",
     "pack:check": "vp run --filter . build && vp exec publint run --pack npm . && vp exec attw --pack . --profile esm-only && vp run schema:check && node scripts/verify-runtime-capture-compatibility.mjs && node scripts/verify-semantic-graph.mjs && node scripts/pack-check.mjs",
     "changeset:check": "node scripts/changeset-contract.mjs",
+    "policy:check": "node --experimental-strip-types scripts/pnpm-policy-contract.ts",
     "schema:check": "node --experimental-strip-types scripts/schema-contract.mjs",
     "evidence:drift": "vp run --filter . build && node scripts/evidence-drift-check.mjs",
     "inventory:generate": "vp run --filter . build && node scripts/generate-rule-inventory.mjs",
     "inventory:check": "vp run --filter . build && node scripts/generate-rule-inventory.mjs --check",
     "knip": "vp exec knip --preprocessor ./scripts/knip-index-export-allowlist.mjs",
     "benchmark:analysis": "vp run --filter . build && node scripts/benchmark-analysis-cost.mjs",
-    "check": "vp run --filter . fmt:check && vp run --filter . lint && vp run --filter . knip && vp run --filter . changeset:check && vp run --filter . build && vp run --filter . typecheck && vp run --filter . test:unit && vp run --filter . test:integration && vp run --filter . inventory:check && vp run --filter . demo:showcase && vp run --filter . test:e2e && vp run --filter . docs:build && vp run --filter . pack:check",
+    "check": "vp run --filter . fmt:check && vp run --filter . lint && vp run --filter . knip && vp run --filter . changeset:check && vp run --filter . policy:check && vp run --filter . build && vp run --filter . typecheck && vp run --filter . test:unit && vp run --filter . test:integration && vp run --filter . inventory:check && vp run --filter . demo:showcase && vp run --filter . test:e2e && vp run --filter . docs:build && vp run --filter . pack:check",
     "changeset": "changeset",
     "version": "changeset version",
     "release:dry-run": "vp run --filter . pack:check && npm publish --dry-run --provenance --access public"
@@ -241,7 +242,7 @@
   },
   "devDependencies": {
     "@arethetypeswrong/cli": "0.18.5",
-    "@changesets/cli": "3.0.3",
+    "@changesets/cli": "3.1.0",
     "@playwright/test": "1.63.0",
     "@types/node": "26.2.0",
     "@types/semver": "7.8.0",
@@ -251,8 +252,8 @@
     "playwright": "1.63.0",
     "publint": "0.3.25",
     "typescript": "5.9.3",
-    "vite": "npm:@voidzero-dev/vite-plus-core@1.5.1",
-    "vite-plus": "1.5.1",
-    "vitest": "4.1.11"
+    "vite": "npm:@voidzero-dev/vite-plus-core@8.4.4001",
+    "vite-plus": "1.11.1",
+    "vitest": "4.1.12"
   }
 }

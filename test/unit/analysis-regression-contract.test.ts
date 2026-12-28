@@ -212,8 +212,21 @@ describe("analysis regression contract", () => {
     const expected = validContract();
     const actual = structuredClone(expected);
     expect(compareRegressionContract(expected, actual)).toEqual([]);
-    expect(Object.hasOwn(actual.analysis[0]!.result, "elapsedMs")).toBe(false);
-    expect(Object.hasOwn(actual.analysis[0]!.result, "peakRssBytes")).toBe(false);
+    const normalized = normalizeAnalysisRun(
+      {
+        exitCode: 0,
+        elapsedMs: 42,
+        peakRssBytes: 99,
+        digest: JSON.stringify({
+          facts: { analysis: { usage: { files: 1, sourceBytes: 8 } } },
+          report: { schemaVersion: 1, capabilities: {}, summary: {}, findings: [] },
+        }),
+      },
+      { status: "read" },
+      "fixtures/analysis-budgets/small",
+    );
+    expect(Object.hasOwn(normalized, "elapsedMs")).toBe(false);
+    expect(Object.hasOwn(normalized, "peakRssBytes")).toBe(false);
   });
 
   it("derives only literal source inputs from the committed fixture manifest", () => {

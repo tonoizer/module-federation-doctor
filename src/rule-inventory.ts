@@ -465,8 +465,6 @@ const MIGRATED_RULE_IDS: ReadonlySet<string> = new Set(ALL_MIGRATED_RULE_IDS);
 type RulePlan = {
   group: RuleMigrationGroup;
   severity: "error" | "warning" | "info";
-  predicate: string;
-  layer: "declared" | "artifact" | "runtime";
   subjectKind:
     | "project"
     | "dependency"
@@ -483,7 +481,6 @@ type RulePlan = {
 
 const ALL = ["vite", "rspack", "rsbuild", "webpack", "modern"] as const;
 const VITE = ["vite"] as const;
-const VITE_RSPACK = ["vite", "rspack"] as const;
 const RSBUILD = ["rsbuild"] as const;
 const RSPACK_FAMILY = ["rspack", "rsbuild"] as const;
 const WEBPACK_FAMILY = ["rspack", "rsbuild", "webpack", "modern"] as const;
@@ -492,8 +489,6 @@ const ENHANCED_ALIAS_FAMILY = ["webpack", "rspack", "rsbuild"] as const;
 const plan = (
   group: RuleMigrationGroup,
   severity: RulePlan["severity"],
-  predicate: string,
-  layer: RulePlan["layer"],
   subjectKind: RulePlan["subjectKind"],
   confidenceCeiling: RulePlan["confidenceCeiling"],
   confidenceReason: string,
@@ -501,8 +496,6 @@ const plan = (
 ): RulePlan => ({
   group,
   severity,
-  predicate,
-  layer,
   subjectKind,
   confidenceCeiling,
   adapters: bundlers,
@@ -515,8 +508,6 @@ const plans: Record<string, RulePlan> = {
   "config/name-required": plan(
     1,
     "error",
-    "project.moduleFederation",
-    "declared",
     "project",
     "high",
     "Declared config is exact for this shape check.",
@@ -524,8 +515,6 @@ const plans: Record<string, RulePlan> = {
   "config/expose-key-invalid": plan(
     1,
     "error",
-    "config.declared",
-    "declared",
     "project",
     "high",
     "Declared config is exact for this shape check.",
@@ -533,8 +522,6 @@ const plans: Record<string, RulePlan> = {
   "config/expose-path-missing": plan(
     1,
     "error",
-    "config.declared",
-    "declared",
     "project",
     "high",
     "Declared config is exact for this shape check.",
@@ -542,8 +529,6 @@ const plans: Record<string, RulePlan> = {
   "config/remote-entry-invalid": plan(
     1,
     "error",
-    "config.declared",
-    "declared",
     "project",
     "high",
     "Declared config is exact for this shape check.",
@@ -551,8 +536,6 @@ const plans: Record<string, RulePlan> = {
   "config/filename-invalid": plan(
     1,
     "error",
-    "config.declared",
-    "declared",
     "project",
     "high",
     "Declared config is exact for this shape check.",
@@ -560,8 +543,6 @@ const plans: Record<string, RulePlan> = {
   "config/hashed-remote-filename": plan(
     1,
     "warning",
-    "config.declared",
-    "declared",
     "project",
     "high",
     "Declared MF filename pattern check is exact; webpack/rspack output.filename is exact when the adapter observed a string template and is skipped when absent.",
@@ -570,8 +551,6 @@ const plans: Record<string, RulePlan> = {
   "config/unique-name-mismatch": plan(
     1,
     "info",
-    "config.declared",
-    "declared",
     "project",
     "medium",
     "Webpack/Rspack output.uniqueName vs Module Federation name is exact when the adapter observed uniqueName on a single-plugin compiler; skipped when uniqueName is absent or more than one Module Federation plugin shares the compiler.",
@@ -580,8 +559,6 @@ const plans: Record<string, RulePlan> = {
   "config/remote-http-insecure": plan(
     1,
     "warning",
-    "config.declared",
-    "declared",
     "project",
     "high",
     "Declared config is exact for this shape check.",
@@ -589,8 +566,6 @@ const plans: Record<string, RulePlan> = {
   "config/remote-localhost-in-production": plan(
     1,
     "warning",
-    "config.declared",
-    "declared",
     "project",
     "high",
     "Declared config is exact for this shape check.",
@@ -598,8 +573,6 @@ const plans: Record<string, RulePlan> = {
   "config/duplicate-plugin-registration": plan(
     2,
     "error",
-    "compiler.plugin-registration",
-    "artifact",
     "build",
     "exact",
     "Compiler registration evidence is exact when collected.",
@@ -607,8 +580,6 @@ const plans: Record<string, RulePlan> = {
   "config/remote-alias-prefix-collision": plan(
     1,
     "error",
-    "config.declared",
-    "declared",
     "project",
     "high",
     "Declared config is exact for this shape check.",
@@ -616,8 +587,6 @@ const plans: Record<string, RulePlan> = {
   "config/dts-output-dir-mismatch": plan(
     1,
     "warning",
-    "config.declared",
-    "declared",
     "project",
     "high",
     "Declared config is exact for this shape check.",
@@ -625,8 +594,6 @@ const plans: Record<string, RulePlan> = {
   "config/nested-producer-dts-extract": plan(
     1,
     "warning",
-    "config.declared",
-    "declared",
     "project",
     "high",
     "Declared exposes, remotes, and dts.generateTypes.extractRemoteTypes are exact for this shape check.",
@@ -634,8 +601,6 @@ const plans: Record<string, RulePlan> = {
   "config/js-remote-without-type-urls": plan(
     1,
     "warning",
-    "config.declared",
-    "declared",
     "project",
     "high",
     "Declared config is exact for this shape check.",
@@ -643,8 +608,6 @@ const plans: Record<string, RulePlan> = {
   "artifact/public-path-non-string-manifest": plan(
     2,
     "warning",
-    "artifact.manifest",
-    "artifact",
     "artifact",
     "exact",
     "Parsed manifest evidence is exact when valid.",
@@ -652,8 +615,6 @@ const plans: Record<string, RulePlan> = {
   "config/remote-manifest-recommended": plan(
     1,
     "info",
-    "config.declared",
-    "declared",
     "project",
     "high",
     "Declared config is exact for this shape check.",
@@ -661,8 +622,6 @@ const plans: Record<string, RulePlan> = {
   "config/observability-plugin-recommended": plan(
     1,
     "info",
-    "config.declared + source.scan",
-    "declared",
     "project",
     "medium",
     "Declared package versions and static runtime registrations are exact when dependency and source facts are complete.",
@@ -670,8 +629,6 @@ const plans: Record<string, RulePlan> = {
   "config/library-remote-type-mismatch": plan(
     1,
     "warning",
-    "config.declared",
-    "declared",
     "project",
     "high",
     "Declared config is exact for this shape check.",
@@ -679,8 +636,6 @@ const plans: Record<string, RulePlan> = {
   "config/promise-remote-async-boundary": plan(
     1,
     "warning",
-    "config.declared",
-    "declared",
     "project",
     "high",
     "Declared remote type and asyncStartup are exact; a bootstrap filename in sourceFiles is an optional quiet path.",
@@ -688,8 +643,6 @@ const plans: Record<string, RulePlan> = {
   "config/share-scope-undeclared": plan(
     1,
     "error",
-    "config.declared",
-    "declared",
     "project",
     "high",
     "Declared config is exact for this shape check.",
@@ -697,8 +650,6 @@ const plans: Record<string, RulePlan> = {
   "config/runtime-plugin-missing": plan(
     1,
     "error",
-    "config.declared",
-    "declared",
     "project",
     "high",
     "Declared config is exact for this shape check.",
@@ -706,8 +657,6 @@ const plans: Record<string, RulePlan> = {
   "runtime-plugins/invalid-factory": plan(
     1,
     "warning",
-    "config.declared",
-    "declared",
     "project",
     "high",
     "Local plugin source is readable; unreadable modules are skipped.",
@@ -715,8 +664,6 @@ const plans: Record<string, RulePlan> = {
   "runtime-plugins/create-script-cors-parity": plan(
     1,
     "warning",
-    "config.declared",
-    "declared",
     "project",
     "high",
     "Clear CORS asymmetry from local plugin source text.",
@@ -724,8 +671,6 @@ const plans: Record<string, RulePlan> = {
   "runtime-plugins/create-script-without-link": plan(
     1,
     "info",
-    "config.declared",
-    "declared",
     "project",
     "medium",
     "Heuristic createScript-without-createLink when CORS attrs are not confirmed.",
@@ -733,8 +678,6 @@ const plans: Record<string, RulePlan> = {
   "config/get-public-path-invalid": plan(
     1,
     "error",
-    "config.declared",
-    "declared",
     "project",
     "high",
     "Declared config is exact for this shape check.",
@@ -742,8 +685,6 @@ const plans: Record<string, RulePlan> = {
   "config/get-public-path-unused": plan(
     1,
     "info",
-    "config.declared",
-    "declared",
     "project",
     "high",
     "Declared config is exact for this shape check.",
@@ -751,8 +692,6 @@ const plans: Record<string, RulePlan> = {
   "security/get-public-path-dynamic-code": plan(
     3,
     "warning",
-    "source.scan",
-    "declared",
     "project",
     "low",
     "Source scans are heuristic and cannot claim exact confidence.",
@@ -760,8 +699,6 @@ const plans: Record<string, RulePlan> = {
   "config/implementation-suspicious": plan(
     1,
     "info",
-    "config.declared",
-    "declared",
     "project",
     "high",
     "Declared config is exact for this shape check.",
@@ -769,8 +706,6 @@ const plans: Record<string, RulePlan> = {
   "config/external-runtime-with-exposes": plan(
     1,
     "error",
-    "config.declared",
-    "declared",
     "project",
     "high",
     "Declared config is exact for this shape check.",
@@ -778,8 +713,6 @@ const plans: Record<string, RulePlan> = {
   "config/external-runtime-conflict": plan(
     2,
     "error",
-    "config.declared",
-    "declared",
     "project",
     "high",
     "Declared config is exact for this shape check.",
@@ -787,8 +720,6 @@ const plans: Record<string, RulePlan> = {
   "config/remote-capability-disabled": plan(
     1,
     "error",
-    "config.declared",
-    "declared",
     "project",
     "high",
     "Declared config is exact for this shape check.",
@@ -796,8 +727,6 @@ const plans: Record<string, RulePlan> = {
   "config/shared-capability-disabled": plan(
     1,
     "error",
-    "config.declared",
-    "declared",
     "project",
     "high",
     "Declared config is exact for this shape check.",
@@ -805,8 +734,6 @@ const plans: Record<string, RulePlan> = {
   "reliability/snapshot-capability-disabled": plan(
     6,
     "warning",
-    "config.declared",
-    "declared",
     "project",
     "high",
     "Declared snapshot/disable and manifest facts are exact for this shape check.",
@@ -814,8 +741,6 @@ const plans: Record<string, RulePlan> = {
   "config/eager-tree-shaking-conflict": plan(
     1,
     "error",
-    "config.declared",
-    "declared",
     "project",
     "high",
     "Declared config is exact for this shape check.",
@@ -823,8 +748,6 @@ const plans: Record<string, RulePlan> = {
   "config/async-boundary-missing": plan(
     1,
     "error",
-    "config.declared",
-    "declared",
     "project",
     "high",
     "Host remotes/shared config plus readable entry sources are exact when source scan is complete.",
@@ -832,8 +755,6 @@ const plans: Record<string, RulePlan> = {
   "config/async-startup-rspack-version": plan(
     1,
     "warning",
-    "config.declared",
-    "declared",
     "project",
     "high",
     "Declared asyncStartup plus installed @rspack/core (or rspack bundler.version) is high confidence when the version is collected; missing version is unknown rather than a pass.",
@@ -842,8 +763,6 @@ const plans: Record<string, RulePlan> = {
   "reliability/external-runtime-provider-unverified": plan(
     6,
     "warning",
-    "config.declared",
-    "declared",
     "project",
     "high",
     "Declared externalRuntime experiments are exact for this verification advisory.",
@@ -851,8 +770,6 @@ const plans: Record<string, RulePlan> = {
   "reliability/async-startup-library-promise": plan(
     6,
     "warning",
-    "config.declared",
-    "declared",
     "project",
     "high",
     "Declared asyncStartup and library.type facts are exact for this contract advisory.",
@@ -860,8 +777,6 @@ const plans: Record<string, RulePlan> = {
   "performance/version-first-startup": plan(
     6,
     "info",
-    "config.declared",
-    "declared",
     "project",
     "medium",
     "Declared shareStrategy and remote count are exact for this startup advisory.",
@@ -869,8 +784,6 @@ const plans: Record<string, RulePlan> = {
   "performance/asset-budget": plan(
     2,
     "warning",
-    "artifact.asset-size",
-    "artifact",
     "artifact",
     "exact",
     "Collected asset sizes are exact when complete.",
@@ -878,8 +791,6 @@ const plans: Record<string, RulePlan> = {
   "reliability/version-first-offline-remotes": plan(
     6,
     "warning",
-    "config.declared",
-    "declared",
     "project",
     "medium",
     "Declared shareStrategy, remotes, and runtimePlugins are exact; demo soft-path uses mfdoctor analysis mode.",
@@ -887,8 +798,6 @@ const plans: Record<string, RulePlan> = {
   "reliability/shared-import-false": plan(
     6,
     "warning",
-    "config.declared",
-    "declared",
     "project",
     "high",
     "Declared shared.import facts are exact for this fallback advisory.",
@@ -896,8 +805,6 @@ const plans: Record<string, RulePlan> = {
   "config/tree-shaking-server-calc-injection": plan(
     1,
     "warning",
-    "config.declared",
-    "declared",
     "project",
     "high",
     "Declared config is exact for this shape check.",
@@ -905,8 +812,6 @@ const plans: Record<string, RulePlan> = {
   "reliability/tree-shaking-server-calc-contract": plan(
     6,
     "warning",
-    "config.declared",
-    "declared",
     "project",
     "high",
     "Declared treeShaking directory and shared tree-shaking mode are exact for this contract check.",
@@ -914,8 +819,6 @@ const plans: Record<string, RulePlan> = {
   "performance/vite-bundle-all-css": plan(
     6,
     "warning",
-    "config.declared",
-    "declared",
     "project",
     "high",
     "Declared bundleAllCSS and expose count are exact for this Vite advisory.",
@@ -924,8 +827,6 @@ const plans: Record<string, RulePlan> = {
   "reliability/vite-fixed-parse-timeout": plan(
     6,
     "info",
-    "config.declared",
-    "declared",
     "project",
     "high",
     "Declared moduleParseTimeout facts are exact for this Vite advisory.",
@@ -934,8 +835,6 @@ const plans: Record<string, RulePlan> = {
   "vite/remotes-prefer-module": plan(
     6,
     "warning",
-    "config.declared",
-    "declared",
     "project",
     "high",
     "Declared remotes typing is exact; missing type is treated as Vite default var without inventing type on normalize.",
@@ -944,8 +843,6 @@ const plans: Record<string, RulePlan> = {
   "vite/var-filename-interop": plan(
     6,
     "info",
-    "config.declared",
-    "declared",
     "project",
     "high",
     "Declared varFilename plus remotes typing is exact for the intentional interop path.",
@@ -954,8 +851,6 @@ const plans: Record<string, RulePlan> = {
   "vite/host-init-inject-ssr": plan(
     6,
     "error",
-    "config.declared",
-    "declared",
     "project",
     "high",
     "SSR signals from vite.target, experiments.target, builds.targetKind=ssr, or framework deps gate this declared inject check. Bare builds.targetKind=node is ignored (Vite default ssr.target).",
@@ -964,8 +859,6 @@ const plans: Record<string, RulePlan> = {
   "vite/ssr-nitro-externals": plan(
     6,
     "warning",
-    "config.declared",
-    "declared",
     "project",
     "medium",
     "Requires SSR/Nitro signals plus shared React and ssrExternals or ssrEntryLoader facts; otherwise skips. Bare builds.targetKind=node is ignored.",
@@ -974,8 +867,6 @@ const plans: Record<string, RulePlan> = {
   "vite/manual-chunks-conflict": plan(
     6,
     "info",
-    "config.declared",
-    "declared",
     "project",
     "high",
     "Absent plugin viteConfig facts → unknown; observed empty manualChunks/codeSplittingGroups → pass.",
@@ -984,8 +875,6 @@ const plans: Record<string, RulePlan> = {
   "config/split-chunks-mf-runtime": plan(
     6,
     "warning",
-    "config.declared",
-    "declared",
     "project",
     "high",
     'Absent plugin splitChunks facts → unknown; observed cacheGroups that do not target MF runtime/remoteEntry names → pass. Does not nag on chunks: "async" alone.',
@@ -994,8 +883,6 @@ const plans: Record<string, RulePlan> = {
   "vite/hashed-remote-filename": plan(
     6,
     "warning",
-    "config.declared",
-    "declared",
     "project",
     "high",
     "Declared filename pattern check; skips when filename absent.",
@@ -1004,8 +891,6 @@ const plans: Record<string, RulePlan> = {
   "vite/remote-hmr-dev": plan(
     6,
     "info",
-    "config.declared",
-    "declared",
     "project",
     "high",
     "Only fires when remoteHmr is explicitly false in mfdoctor development mode or a single unscoped project build effectiveMode; unknown skips.",
@@ -1014,8 +899,6 @@ const plans: Record<string, RulePlan> = {
   "vite/alias-share-bypass": plan(
     6,
     "warning",
-    "config.declared",
-    "declared",
     "project",
     "high",
     "Absent plugin viteConfig facts → unknown; observed empty or no shared overlap → pass.",
@@ -1024,8 +907,6 @@ const plans: Record<string, RulePlan> = {
   "config/alias-share-bypass": plan(
     6,
     "warning",
-    "config.declared",
-    "declared",
     "project",
     "high",
     "Absent public resolve.alias facts → unknown; function aliases stay unknown; observed object overlap → warning.",
@@ -1034,8 +915,6 @@ const plans: Record<string, RulePlan> = {
   "vite/server-origin": plan(
     6,
     "info",
-    "config.declared",
-    "declared",
     "project",
     "high",
     "Absent plugin server.origin fact → unknown; observed matching origin → pass.",
@@ -1044,8 +923,6 @@ const plans: Record<string, RulePlan> = {
   "vite/virtual-module-dir": plan(
     6,
     "warning",
-    "config.declared",
-    "declared",
     "project",
     "high",
     "Declared virtualModuleDir is exact; slashes fail, a simple name passes, absence skips.",
@@ -1054,8 +931,6 @@ const plans: Record<string, RulePlan> = {
   "vite/ignore-origin": plan(
     6,
     "info",
-    "config.declared",
-    "declared",
     "project",
     "high",
     "Absent plugin server.origin fact → unknown; ignoreOrigin false or observed origin → pass.",
@@ -1064,8 +939,6 @@ const plans: Record<string, RulePlan> = {
   "config/transform-import-share-conflict": plan(
     6,
     "warning",
-    "config.declared",
-    "declared",
     "project",
     "high",
     "Requires transformImport library facts from options/adapters; skips when unknown.",
@@ -1073,8 +946,6 @@ const plans: Record<string, RulePlan> = {
   "config/shared-externals-conflict": plan(
     6,
     "warning",
-    "config.declared",
-    "declared",
     "project",
     "high",
     "Requires public bundler externals facts from adapters or DoctorOptions.externals; skips when unobserved.",
@@ -1083,8 +954,6 @@ const plans: Record<string, RulePlan> = {
   "config/copied-webpack-options-on-vite": plan(
     6,
     "warning",
-    "config.declared",
-    "declared",
     "project",
     "high",
     "Declared webpack-only options on Vite federation config are exact; quiet when none are present.",
@@ -1093,8 +962,6 @@ const plans: Record<string, RulePlan> = {
   "config/copied-vite-options-on-webpack": plan(
     6,
     "warning",
-    "config.declared",
-    "declared",
     "project",
     "high",
     "Declared Vite-only options on webpack-family federation config are exact; quiet when none are present.",
@@ -1103,8 +970,6 @@ const plans: Record<string, RulePlan> = {
   "artifact/manifest-assets-disabled": plan(
     2,
     "warning",
-    "artifact.manifest",
-    "artifact",
     "artifact",
     "exact",
     "Parsed manifest evidence is exact when valid.",
@@ -1112,8 +977,6 @@ const plans: Record<string, RulePlan> = {
   "artifact/manifest-disabled": plan(
     2,
     "warning",
-    "artifact.manifest",
-    "artifact",
     "artifact",
     "exact",
     "Parsed manifest evidence is exact when valid.",
@@ -1121,8 +984,6 @@ const plans: Record<string, RulePlan> = {
   "artifact/dts-disabled": plan(
     2,
     "warning",
-    "artifact.types",
-    "artifact",
     "artifact",
     "exact",
     "Collected type artifact evidence is exact when complete.",
@@ -1130,8 +991,6 @@ const plans: Record<string, RulePlan> = {
   "shared/version-unsatisfied": plan(
     3,
     "error",
-    "dependency.package",
-    "declared",
     "project",
     "medium",
     "Package metadata is exact only after provenance and version resolution are verified.",
@@ -1139,8 +998,6 @@ const plans: Record<string, RulePlan> = {
   "artifact/manifest-invalid": plan(
     2,
     "error",
-    "artifact.manifest.validity",
-    "artifact",
     "artifact",
     "exact",
     "Parsed manifest evidence is exact when valid.",
@@ -1148,8 +1005,6 @@ const plans: Record<string, RulePlan> = {
   "artifact/manifest-name-mismatch": plan(
     2,
     "error",
-    "artifact.manifest",
-    "artifact",
     "artifact",
     "exact",
     "Parsed manifest evidence is exact when valid.",
@@ -1157,8 +1012,6 @@ const plans: Record<string, RulePlan> = {
   "artifact/manifest-remote-entry-missing": plan(
     2,
     "error",
-    "artifact.manifest",
-    "artifact",
     "artifact",
     "exact",
     "Parsed manifest evidence is exact when valid.",
@@ -1166,8 +1019,6 @@ const plans: Record<string, RulePlan> = {
   "artifact/manifest-ssr-remote-entry-missing": plan(
     2,
     "warning",
-    "artifact.manifest",
-    "artifact",
     "artifact",
     "exact",
     "Parsed manifest evidence is exact when valid.",
@@ -1175,8 +1026,6 @@ const plans: Record<string, RulePlan> = {
   "artifact/manifest-expose-assets-empty": plan(
     2,
     "warning",
-    "artifact.manifest",
-    "artifact",
     "artifact",
     "exact",
     "Parsed manifest evidence is exact when valid.",
@@ -1184,8 +1033,6 @@ const plans: Record<string, RulePlan> = {
   "artifact/manifest-shared-version-mismatch": plan(
     2,
     "warning",
-    "artifact.manifest",
-    "artifact",
     "artifact",
     "exact",
     "Parsed manifest evidence is exact when valid.",
@@ -1193,8 +1040,6 @@ const plans: Record<string, RulePlan> = {
   "artifact/types-metadata-missing": plan(
     2,
     "warning",
-    "artifact.types",
-    "artifact",
     "artifact",
     "exact",
     "Collected type artifact evidence is exact when complete.",
@@ -1202,8 +1047,6 @@ const plans: Record<string, RulePlan> = {
   "artifact/remote-entry-missing": plan(
     2,
     "error",
-    "artifact.remote-entry",
-    "artifact",
     "artifact",
     "exact",
     "Collected remote entry evidence is exact when complete.",
@@ -1211,8 +1054,6 @@ const plans: Record<string, RulePlan> = {
   "artifact/expose-missing": plan(
     2,
     "error",
-    "artifact.expose",
-    "artifact",
     "artifact",
     "exact",
     "Collected expose artifact evidence is exact when complete.",
@@ -1220,8 +1061,6 @@ const plans: Record<string, RulePlan> = {
   "doctor/partial-analysis": plan(
     6,
     "warning",
-    "analysis.capability",
-    "declared",
     "project",
     "unknown",
     "Capability evidence is not yet normalized by the evidence protocol.",
@@ -1229,8 +1068,6 @@ const plans: Record<string, RulePlan> = {
   "config/plugin-package-mismatch": plan(
     3,
     "warning",
-    "dependency.package",
-    "declared",
     "project",
     "medium",
     "Package metadata is exact only after provenance and version resolution are verified.",
@@ -1238,8 +1075,6 @@ const plans: Record<string, RulePlan> = {
   "config/rsbuild-mf-api-generation": plan(
     1,
     "error",
-    "config.declared",
-    "declared",
     "project",
     "high",
     "Declared Rsbuild MF option keys are exact for the 1.5 vs plugin v2 surface check.",
@@ -1248,8 +1083,6 @@ const plans: Record<string, RulePlan> = {
   "shared/singleton-risk": plan(
     3,
     "warning",
-    "dependency.package",
-    "declared",
     "project",
     "low",
     "Shared package scans are heuristic and cannot claim exact confidence.",
@@ -1257,8 +1090,6 @@ const plans: Record<string, RulePlan> = {
   "shared/eager-without-singleton": plan(
     3,
     "warning",
-    "dependency.package",
-    "declared",
     "project",
     "low",
     "Shared package scans are heuristic and cannot claim exact confidence.",
@@ -1266,8 +1097,6 @@ const plans: Record<string, RulePlan> = {
   "shared/unused": plan(
     3,
     "warning",
-    "source.scan",
-    "declared",
     "project",
     "low",
     "Absence from a source scan is heuristic and needs complete scan evidence.",
@@ -1275,8 +1104,6 @@ const plans: Record<string, RulePlan> = {
   "shared/candidate": plan(
     3,
     "info",
-    "source.scan",
-    "declared",
     "project",
     "low",
     "Shared package scans are heuristic and cannot claim exact confidence.",
@@ -1284,8 +1111,6 @@ const plans: Record<string, RulePlan> = {
   "shared/react-host-missing": plan(
     3,
     "warning",
-    "config.declared + source.scan",
-    "declared",
     "project",
     "medium",
     "Configured remotes and static React imports are exact for the host shape; package sharing remains a declared configuration recommendation.",
@@ -1293,8 +1118,6 @@ const plans: Record<string, RulePlan> = {
   "shared/deep-import-bypass": plan(
     3,
     "warning",
-    "source.scan",
-    "declared",
     "project",
     "low",
     "Shared package scans are heuristic and cannot claim exact confidence.",
@@ -1302,8 +1125,6 @@ const plans: Record<string, RulePlan> = {
   "shared/prefix-share-recommended": plan(
     3,
     "error",
-    "config.declared + source.scan",
-    "declared",
     "project",
     "high",
     "Observed deep-import and declared shared-key facts are exact when source collection is complete.",
@@ -1311,8 +1132,6 @@ const plans: Record<string, RulePlan> = {
   "shared/package-path-missing": plan(
     3,
     "error",
-    "config.declared",
-    "declared",
     "project",
     "high",
     "Declared shared.packagePath is exact when the path can be stat'd; missing disk path is a fail; unknown bundlers and unreadable paths skip rather than invent a finding.",
@@ -1320,8 +1139,6 @@ const plans: Record<string, RulePlan> = {
   "shared/subpath-version-unresolved": plan(
     3,
     "error",
-    "config.declared + dependency.package",
-    "declared",
     "project",
     "high",
     "Vite prefix/subpath share keys plus installed parent-package versions are exact when installedVersions collection completed.",
@@ -1330,8 +1147,6 @@ const plans: Record<string, RulePlan> = {
   "artifact/public-path-suspicious": plan(
     2,
     "warning",
-    "artifact.public-path",
-    "artifact",
     "artifact",
     "high",
     "Artifact public-path evidence is exact when the artifact is complete.",
@@ -1339,8 +1154,6 @@ const plans: Record<string, RulePlan> = {
   "artifact/react-dom-server-in-web": plan(
     2,
     "error",
-    "artifact.web + source.scan",
-    "artifact",
     "artifact",
     "high",
     "Web-target and react-dom/server import/shared/artifact signals are exact when source and artifact facts are complete.",
@@ -1348,8 +1161,6 @@ const plans: Record<string, RulePlan> = {
   "artifact/types-missing": plan(
     2,
     "warning",
-    "artifact.types",
-    "artifact",
     "artifact",
     "exact",
     "Collected type artifact evidence is exact when complete.",
@@ -1357,8 +1168,6 @@ const plans: Record<string, RulePlan> = {
   "federation/name-conflict": plan(
     4,
     "error",
-    "federation.graph",
-    "declared",
     "project",
     "high",
     "Federation graph evidence is high confidence when all projects are present.",
@@ -1366,8 +1175,6 @@ const plans: Record<string, RulePlan> = {
   "federation/version-conflict": plan(
     4,
     "error",
-    "federation.graph",
-    "declared",
     "shared-package",
     "high",
     "Federation graph evidence is high confidence when all projects are present.",
@@ -1375,8 +1182,6 @@ const plans: Record<string, RulePlan> = {
   "federation/share-scope-mismatch": plan(
     4,
     "error",
-    "federation.graph",
-    "declared",
     "shared-package",
     "high",
     "Federation graph evidence is high confidence when all projects are present.",
@@ -1384,8 +1189,6 @@ const plans: Record<string, RulePlan> = {
   "federation/share-strategy-mismatch": plan(
     4,
     "warning",
-    "federation.graph",
-    "declared",
     "project",
     "high",
     "Federation graph evidence is high confidence when all projects are present.",
@@ -1393,8 +1196,6 @@ const plans: Record<string, RulePlan> = {
   "federation/circular-remote-graph": plan(
     4,
     "warning",
-    "federation.graph",
-    "declared",
     "remote",
     "high",
     "Federation graph evidence is high confidence when all projects are present.",
@@ -1402,8 +1203,6 @@ const plans: Record<string, RulePlan> = {
   "federation/missing-provider": plan(
     4,
     "error",
-    "federation.graph",
-    "declared",
     "shared-package",
     "high",
     "Federation graph evidence is high confidence when all projects are present.",
@@ -1411,8 +1210,6 @@ const plans: Record<string, RulePlan> = {
   "federation/host-gaps": plan(
     4,
     "warning",
-    "federation.graph",
-    "declared",
     "project",
     "high",
     "Federation graph evidence is high confidence when all projects are present.",
@@ -1420,8 +1217,6 @@ const plans: Record<string, RulePlan> = {
   "federation/ghost-shares": plan(
     4,
     "info",
-    "federation.graph",
-    "declared",
     "shared-package",
     "high",
     "Federation graph evidence is high confidence when all projects are present.",
@@ -1429,8 +1224,6 @@ const plans: Record<string, RulePlan> = {
   "shared/singleton-mismatch": plan(
     4,
     "warning",
-    "federation.graph",
-    "declared",
     "shared-package",
     "high",
     "Federation graph evidence is high confidence when all projects are present.",
@@ -1438,8 +1231,6 @@ const plans: Record<string, RulePlan> = {
   "federation/vite-webpack-nonsingleton-share": plan(
     4,
     "error",
-    "federation.graph",
-    "declared",
     "shared-package",
     "high",
     "Fires only when a Vite emit reports a known @module-federation/vite version in [1.22.0, 1.23.4) and a webpack-family peer shares the same package as a non-singleton. Unknown plugin version or missing peer evidence stays quiet (pass-unknown). Does not require a declared version mismatch: the upstream skip is a runtime share-scope comparison that public emit/config facts do not expose.",
@@ -1447,8 +1238,6 @@ const plans: Record<string, RulePlan> = {
   "federation/external-runtime-provider-missing": plan(
     4,
     "error",
-    "federation.graph",
-    "declared",
     "project",
     "high",
     "Federation graph evidence is high confidence when all projects are present.",
@@ -1456,8 +1245,6 @@ const plans: Record<string, RulePlan> = {
   "runtime/remote-load-failed": plan(
     5,
     "error",
-    "runtime.trace",
-    "runtime",
     "runtime-instance",
     "high",
     "Imported runtime trace evidence is high confidence when attributed.",
@@ -1465,8 +1252,6 @@ const plans: Record<string, RulePlan> = {
   "runtime/init-failed": plan(
     5,
     "error",
-    "runtime.trace",
-    "runtime",
     "runtime-instance",
     "high",
     "Imported runtime trace evidence is high confidence when attributed.",
@@ -1474,8 +1259,6 @@ const plans: Record<string, RulePlan> = {
   "runtime/shared-mismatch": plan(
     5,
     "error",
-    "runtime.trace",
-    "runtime",
     "runtime-instance",
     "high",
     "Imported runtime trace evidence is high confidence when attributed.",
@@ -1483,8 +1266,6 @@ const plans: Record<string, RulePlan> = {
   "runtime/remote-unknown": plan(
     5,
     "warning",
-    "runtime.trace",
-    "runtime",
     "runtime-instance",
     "high",
     "Imported runtime trace evidence is high confidence when attributed.",
@@ -1492,8 +1273,6 @@ const plans: Record<string, RulePlan> = {
   "runtime/error-correlated": plan(
     5,
     "error",
-    "runtime.trace",
-    "runtime",
     "runtime-instance",
     "high",
     "Imported runtime trace evidence is high confidence when attributed.",
@@ -1501,8 +1280,6 @@ const plans: Record<string, RulePlan> = {
   "bridge/react-version-entry-prefer": plan(
     1,
     "warning",
-    "config.declared",
-    "declared",
     "project",
     "high",
     "Bridge entry and React major are declared/installed metadata.",
@@ -1510,8 +1287,6 @@ const plans: Record<string, RulePlan> = {
   "bridge/react-dom-prefix-missing": plan(
     1,
     "error",
-    "config.declared",
-    "declared",
     "project",
     "high",
     "Declared Bridge entry and shared keys are exact for this shape check.",
@@ -1519,8 +1294,6 @@ const plans: Record<string, RulePlan> = {
   "bridge/lazy-plugin-unregistered": plan(
     1,
     "error",
-    "config.declared",
-    "declared",
     "project",
     "high",
     "Declared Bridge deps and runtimePlugins are exact for this shape check.",
@@ -1528,8 +1301,6 @@ const plans: Record<string, RulePlan> = {
   "bridge/router-implicit-enable": plan(
     1,
     "info",
-    "config.declared",
-    "declared",
     "project",
     "high",
     "Declared Bridge package presence and bridge options are exact for this shape check.",
@@ -1537,8 +1308,6 @@ const plans: Record<string, RulePlan> = {
   "bridge/router-shared-conflict": plan(
     1,
     "error",
-    "config.declared",
-    "declared",
     "project",
     "high",
     "Declared Bridge router options and shared keys are exact for this shape check.",
@@ -1546,8 +1315,6 @@ const plans: Record<string, RulePlan> = {
   "bridge/react-version-entry-mismatch": plan(
     1,
     "error",
-    "config.declared",
-    "declared",
     "project",
     "high",
     "Bridge entry and React major are declared/installed metadata.",
@@ -1555,8 +1322,6 @@ const plans: Record<string, RulePlan> = {
   "bridge/provider-shape-invalid": plan(
     1,
     "error",
-    "config.declared",
-    "declared",
     "project",
     "medium",
     "Source heuristics on Bridge factory calls; pass-unknown when sources are thin.",
@@ -1564,8 +1329,6 @@ const plans: Record<string, RulePlan> = {
   "bridge/ssr-server-entry-leak": plan(
     1,
     "error",
-    "config.declared",
-    "declared",
     "project",
     "high",
     "Node/SSR target facts and Bridge import entries are declared metadata.",
@@ -1573,8 +1336,6 @@ const plans: Record<string, RulePlan> = {
   "bridge/missing-fallback-loading": plan(
     1,
     "warning",
-    "config.declared",
-    "declared",
     "project",
     "medium",
     "Source heuristics for Bridge consumer fallback/loading options.",
@@ -1582,8 +1343,6 @@ const plans: Record<string, RulePlan> = {
   "bridge/consumer-api-manual": plan(
     1,
     "warning",
-    "config.declared",
-    "declared",
     "project",
     "medium",
     "Remotes plus Bridge presence without helper imports is a soft advisory.",
@@ -1591,8 +1350,6 @@ const plans: Record<string, RulePlan> = {
   "bridge/export-app-missing": plan(
     1,
     "warning",
-    "config.declared",
-    "declared",
     "project",
     "high",
     "Declared exposes keys are exact for the export-app convention check.",
@@ -1600,8 +1357,6 @@ const plans: Record<string, RulePlan> = {
   "bridge/ssr-instanceid-hydration": plan(
     1,
     "info",
-    "config.declared",
-    "declared",
     "project",
     "high",
     "Declared bridge.instanceId and SSR target facts are exact for this advisory.",
@@ -1609,8 +1364,6 @@ const plans: Record<string, RulePlan> = {
   "bridge/tanstack-router-conflict": plan(
     1,
     "info",
-    "config.declared",
-    "declared",
     "project",
     "high",
     "Declared Bridge router options and TanStack package presence are exact.",
@@ -1618,8 +1371,6 @@ const plans: Record<string, RulePlan> = {
   "bridge/disable-alias-deprecated": plan(
     1,
     "info",
-    "config.declared",
-    "declared",
     "project",
     "high",
     "Declared bridge.disableAlias is exact for this deprecation advisory.",
@@ -1627,8 +1378,6 @@ const plans: Record<string, RulePlan> = {
   "ssr/node-remote-manifest": plan(
     1,
     "error",
-    "config.declared",
-    "declared",
     "project",
     "high",
     "Node/SSR target facts and remote entry URLs are declared metadata.",
@@ -1636,8 +1385,6 @@ const plans: Record<string, RulePlan> = {
   "ssr/node-runtime-plugin-missing": plan(
     1,
     "error",
-    "config.declared",
-    "declared",
     "project",
     "high",
     "Declared runtimePlugins and node/SSR target facts are exact for this check.",
@@ -1645,8 +1392,6 @@ const plans: Record<string, RulePlan> = {
   "ssr/node-library-dts": plan(
     1,
     "warning",
-    "config.declared",
-    "declared",
     "project",
     "high",
     "Declared library/dts options on node/SSR producers are exact for this advisory.",
@@ -1654,18 +1399,13 @@ const plans: Record<string, RulePlan> = {
   "ssr/remote-entry-target-mismatch": plan(
     1,
     "error",
-    "config.declared",
-    "declared",
     "project",
     "high",
     "Consumer targetKind (experiments.target, vite.target, or unambiguous builds.targetKind) plus a classifiable remoteEntry suffix are exact for this pairing check. Missing targetKind skips.",
-    VITE_RSPACK,
   ),
   "bridge/vue-share-missing": plan(
     1,
     "error",
-    "config.declared",
-    "declared",
     "project",
     "high",
     "Declared Vue Bridge package presence and shared keys are exact for this check.",
@@ -1673,8 +1413,6 @@ const plans: Record<string, RulePlan> = {
   "bridge/vue-ssr-fresh-context": plan(
     1,
     "warning",
-    "config.declared",
-    "declared",
     "project",
     "medium",
     "SSR target plus source heuristics for fresh Vue Bridge context; pass-unknown when sources are thin.",
@@ -1682,8 +1420,6 @@ const plans: Record<string, RulePlan> = {
   "bridge/vue-server-entry": plan(
     1,
     "warning",
-    "config.declared",
-    "declared",
     "project",
     "high",
     "Node/SSR target facts and Vue Bridge import entries are declared metadata.",
@@ -1691,8 +1427,6 @@ const plans: Record<string, RulePlan> = {
   "bridge/vue-consumer-manual": plan(
     1,
     "warning",
-    "config.declared",
-    "declared",
     "project",
     "medium",
     "Remotes plus Vue Bridge presence without helper imports is a soft advisory.",
@@ -2037,12 +1771,7 @@ const evidenceReadsByRule: Record<string, readonly string[]> = {
     "bundler.name",
     "bundler.viteConfig",
   ],
-  "config/split-chunks-mf-runtime": [
-    "project.scope",
-    "moduleFederation",
-    "bundler.name",
-    "bundler.splitChunks",
-  ],
+  "config/split-chunks-mf-runtime": ["project.scope", "bundler.name", "bundler.splitChunks"],
   "vite/hashed-remote-filename": ["project.scope", "moduleFederation", "bundler.name"],
   "vite/remote-hmr-dev": [
     "project.scope",
@@ -2126,14 +1855,7 @@ const evidenceReadsByRule: Record<string, readonly string[]> = {
 };
 
 function selectorFor(path: string, spec: RulePlan): EvidenceRequirement {
-  const predicate =
-    path === "config.declared"
-      ? "project.moduleFederation"
-      : path === "source.scan"
-        ? "project.imports"
-        : path === "imports.sourceScan"
-          ? "imports.sourceScan"
-          : path;
+  const predicate = path;
   const layer =
     predicate === "runtime.trace"
       ? "runtime"

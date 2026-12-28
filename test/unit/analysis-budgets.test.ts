@@ -80,6 +80,7 @@ describe("analysis budgets", () => {
   it("reserves evidence at exact node and byte boundaries", () => {
     const value = { a: ["x"] };
     const measurement = measureEvidenceUsage(value);
+    expect(measurement).toEqual({ evidenceNodes: 3, serializedBytes: 11 });
     const tracker = new AnalysisBudgetTracker(
       resolveAnalysisBudgets({
         maxEvidenceNodes: measurement.evidenceNodes,

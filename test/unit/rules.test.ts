@@ -2202,13 +2202,24 @@ describe("built-in rules", () => {
       },
       artifacts: { emittedAssets: [] },
     };
+    const selected = builtInRules.find((item) => item.meta.id === id)!;
+    const baselineFacts = structuredClone(facts);
+    const baselineFindings: Array<
+      Omit<DoctorFinding, "schemaVersion" | "ruleId" | "severity" | "project" | "fingerprint">
+    > = [];
+    await selected.check({
+      facts: baselineFacts,
+      options: {},
+      report: (finding) => baselineFindings.push(finding),
+    });
     mutate(facts);
     const findings: Array<
       Omit<DoctorFinding, "schemaVersion" | "ruleId" | "severity" | "project" | "fingerprint">
     > = [];
-    const selected = builtInRules.find((item) => item.meta.id === id)!;
     await selected.check({ facts, options: {}, report: (finding) => findings.push(finding) });
     expect(findings, id).not.toHaveLength(0);
+    expect(findings, id).not.toEqual(baselineFindings);
+    expect(findings.every((finding) => finding.message.length > 0)).toBe(true);
   });
 
   it("skips version-first offline remotes when a retry recovery plugin is configured", async () => {
@@ -3747,6 +3758,7 @@ describe("promise and script remote types", () => {
 
   it("does not crash or warn on unknown remote types", async () => {
     const facts = baseFacts();
+    facts.bundler.name = "vite";
     facts.moduleFederation!.library = { type: "module" };
     facts.moduleFederation!.remotes = {
       shop: {
@@ -3758,7 +3770,7 @@ describe("promise and script remote types", () => {
       other: {
         name: "other",
         entry: "https://example.test/other.js",
-        type: "",
+        type: "also-unknown",
         shareScope: "default",
       },
     };
@@ -3836,12 +3848,21 @@ describe("vite SSR inject dialect", () => {
   });
 
   it("stays quiet for SSR with entry inject and for browser-only hosts", async () => {
+    const remotes = {
+      shop: {
+        name: "shop",
+        entry: "https://example.test/remoteEntry.js",
+        shareScope: ["default"],
+      },
+    };
     const ssr = baseFacts();
+    ssr.moduleFederation!.remotes = remotes;
     ssr.moduleFederation!.vite!.target = "node";
     ssr.moduleFederation!.vite!.hostInitInjectLocation = "entry";
     expect(await run("vite/host-init-inject-ssr", ssr)).toHaveLength(0);
 
     const browser = baseFacts();
+    browser.moduleFederation!.remotes = remotes;
     expect(await run("vite/host-init-inject-ssr", browser)).toHaveLength(0);
     browser.moduleFederation!.vite!.hostInitInjectLocation = "html";
     expect(await run("vite/host-init-inject-ssr", browser)).toHaveLength(0);

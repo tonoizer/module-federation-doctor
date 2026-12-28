@@ -140,9 +140,9 @@ export function resolveDiagnosticsPromptLimitFromEnv(
 }
 
 function findingPriority(finding: DoctorFinding): number {
-  const severity = SEVERITY_RANK[finding.severity] ?? 0;
+  const severity = SEVERITY_RANK[finding.severity];
   const category = ruleGuidance[finding.ruleId]?.category;
-  const impact = category ? (CATEGORY_RANK[category] ?? 0) : 0;
+  const impact = category ? CATEGORY_RANK[category] : 0;
   return severity * 10 + impact;
 }
 
@@ -176,18 +176,12 @@ function uniqueStrings(values: readonly string[]): string[] {
   return [...new Set(values.map((value) => value.trim()).filter(Boolean))];
 }
 
-function reportContext(report: DoctorReport): AgentAnalysisContext {
-  const candidate = report as DoctorReport & {
-    analysisContext?: unknown;
-    context?: unknown;
-  };
-  return (asRecord(candidate.analysisContext) ??
-    asRecord(candidate.context) ??
-    {}) as AgentAnalysisContext;
+function reportContext(_report: DoctorReport): AgentAnalysisContext {
+  return {};
 }
 
 function analysisKindFor(
-  report: DoctorReport,
+  _report: DoctorReport,
   finding: DoctorFinding | undefined,
   context: AgentAnalysisContext,
 ): AgentAnalysisKind {
@@ -201,15 +195,6 @@ function analysisKindFor(
   )
     return "workspace";
   if (family === "federation") return "federation";
-  const reportKind = asRecord(report)?.analysisKind;
-  if (
-    reportKind === "check" ||
-    reportKind === "workspace" ||
-    reportKind === "federation" ||
-    reportKind === "runtime" ||
-    reportKind === "unknown"
-  )
-    return reportKind;
   return "check";
 }
 
@@ -250,8 +235,8 @@ function defaultRebuildRequired(
   if (kind === "workspace" || kind === "federation") {
     if (!report.status) return true;
     return (
-      report.status?.incompleteReasons.includes("missing-emit") === true ||
-      report.status?.incompleteReasons.includes("missing-stats") === true
+      report.status.incompleteReasons.includes("missing-emit") === true ||
+      report.status.incompleteReasons.includes("missing-stats") === true
     );
   }
   return false;

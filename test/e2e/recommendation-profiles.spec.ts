@@ -230,15 +230,19 @@ async function createProject(scenario: RecommendationScenario): Promise<string> 
 
 async function runCliCheck(root: string, scenario: RecommendationScenario): Promise<Report> {
   try {
-    await execFileAsync(process.execPath, [cli(), "check", root, "--format", "json"], {
-      cwd: repository,
-      env: {
-        ...process.env,
-        CI: scenario.ci === true || scenario.mode === "ci" ? "true" : "false",
-        NODE_ENV: scenario.ci === true || scenario.mode === "ci" ? "production" : "development",
+    await execFileAsync(
+      process.execPath,
+      [path.join(repository, "dist/cli.js"), "check", root, "--format", "json"],
+      {
+        cwd: repository,
+        env: {
+          ...process.env,
+          CI: scenario.ci === true || scenario.mode === "ci" ? "true" : "false",
+          NODE_ENV: scenario.ci === true || scenario.mode === "ci" ? "production" : "development",
+        },
+        maxBuffer: 2 * 1024 * 1024,
       },
-      maxBuffer: 2 * 1024 * 1024,
-    });
+    );
   } catch (error) {
     const result = error as { message?: string; stdout?: string; stderr?: string };
     throw new Error(
@@ -253,10 +257,6 @@ async function runCliCheck(root: string, scenario: RecommendationScenario): Prom
   }
 
   return JSON.parse(await fs.readFile(path.join(root, ".mf/doctor/report.json"), "utf8")) as Report;
-}
-
-function cli(): string {
-  return path.join(repository, "dist/cli.js");
 }
 
 async function createViteAdapterProject(scenario: RecommendationScenario): Promise<string> {

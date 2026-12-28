@@ -335,6 +335,7 @@ function sarif(report: DoctorReport): Record<string, unknown> {
   const rules = [...new Set(report.findings.map((item) => item.ruleId))]
     .sort()
     .map(sarifRuleDescriptor);
+  const complete = report.status?.complete === true;
   const incompleteReasons = incompleteReasonRemediations(report.status?.incompleteReasons);
   const notifications = incompleteReasons.map((item) => ({
     descriptor: { id: item.code },
@@ -349,12 +350,12 @@ function sarif(report: DoctorReport): Record<string, unknown> {
         tool: { driver: { name: "mfdoctor", rules } },
         invocations: [
           {
-            executionSuccessful: report.status ? report.status.complete : true,
+            executionSuccessful: complete,
             ...(notifications.length > 0 ? { toolExecutionNotifications: notifications } : {}),
           },
         ],
         properties: {
-          complete: report.status ? report.status.complete : true,
+          complete,
           incompleteReasons,
         },
         results: report.findings.map((finding) => {

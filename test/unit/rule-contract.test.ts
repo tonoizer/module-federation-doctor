@@ -86,6 +86,9 @@ describe("evidence-aware rule contract", () => {
     const input = graph({
       scope: { adapter: "webpack", bundler: { name: "webpack" }, target: "web" },
     });
+    const before = structuredClone(input);
+    Object.freeze(input);
+    Object.freeze(input.scope);
     const result = await runEvidenceAwareRules({
       graph: input,
       rules: [{ meta, evaluate: () => ({ outcome: "fail", reason: "must not run" }) }],
@@ -95,7 +98,7 @@ describe("evidence-aware rule contract", () => {
       reasonCode: "not-applicable",
     });
     expect(result.execution).toHaveLength(0);
-    expect(Object.isFrozen(result.evaluations)).toBe(false);
+    expect(input).toEqual(before);
   });
 
   it("applies semver ranges to scoped bundler applicability", async () => {
@@ -877,7 +880,7 @@ describe("evidence-aware rule contract", () => {
       ruleInventory
         .find((entry) => entry.id === "ssr/remote-entry-target-mismatch")
         ?.applicability.bundlers?.map((item) => item.name),
-    ).toEqual(["vite", "rspack"]);
+    ).toEqual(["vite", "rspack", "rsbuild", "webpack", "modern"]);
     expect(
       ruleInventory
         .find((entry) => entry.id === "config/alias-share-bypass")
@@ -989,7 +992,6 @@ describe("evidence-aware rule contract", () => {
       expect(body, entry.id).not.toBe("");
       for (const read of entry.evidenceReads) {
         if (read === "project.scope") continue;
-        if (read === "moduleFederation" && body.includes("_context")) continue;
         expect(body, `${entry.id} must read ${read}`).toContain(patterns[read] ?? read);
       }
     }

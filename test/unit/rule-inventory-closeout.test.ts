@@ -68,9 +68,11 @@ function isCloseoutEvidence(value: unknown): value is CloseoutEvidence {
 
 function evidenceEntryPath(entry: string): string | null {
   const trimmed = entry.trim();
-  if (!trimmed.includes("/") && !trimmed.includes("\\")) return null;
   const pathPart = trimmed.split(/\s+/)[0] ?? "";
-  return pathPart.length > 0 ? pathPart : null;
+  if (!pathPart) return null;
+  if (pathPart.includes("/") || pathPart.includes("\\") || /\.[A-Za-z0-9]+$/.test(pathPart))
+    return pathPart;
+  return null;
 }
 
 async function evidencePathExists(entry: string): Promise<boolean> {

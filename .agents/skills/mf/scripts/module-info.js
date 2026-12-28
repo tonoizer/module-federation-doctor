@@ -2,23 +2,8 @@
 
 const https = require('https');
 const http = require('http');
+const { parseArgs } = require('./parse-args.cjs');
 
-function parseArgs(argv) {
-  const args = {};
-  for (let i = 2; i < argv.length; i++) {
-    const arg = argv[i];
-    if (arg.startsWith('--')) {
-      const eqIdx = arg.indexOf('=');
-      if (eqIdx >= 0) {
-        args[arg.slice(2, eqIdx)] = arg.slice(eqIdx + 1);
-      } else {
-        args[arg.slice(2)] = argv[i + 1] || '';
-        i++;
-      }
-    }
-  }
-  return args;
-}
 
 function extractRemoteUrl(remoteValue) {
   const raw =
@@ -45,6 +30,11 @@ function fetchJson(url) {
         let data = '';
         res.on('data', (chunk) => (data += chunk));
         res.on('end', () => {
+          const status = res.statusCode ?? 0;
+          if (status < 200 || status >= 300) {
+            resolve({ ok: false, error: `HTTP ${status} from ${url}` });
+            return;
+          }
           try {
             resolve({ ok: true, data: JSON.parse(data) });
           } catch {
@@ -116,7 +106,6 @@ async function main(ctx, moduleName, explicitUrl) {
     publicPath,
     remoteEntry,
     typesZip,
-    typesApi: null,
     hasSsr,
     manifest,
     manifestError: manifestRes.ok ? undefined : manifestRes.error,
