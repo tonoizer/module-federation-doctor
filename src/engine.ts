@@ -71,6 +71,7 @@ import {
   deepFreeze,
   fingerprint,
   redact,
+  redactFacts,
   relativePath,
   sortFindings,
 } from "./utils.js";
@@ -701,7 +702,7 @@ async function runAnalysis(
     // Write the full report before any caller decides to fail the build.
     // Terminal showcase is the single print path (adapters must not re-print).
     const report = reportFor(facts, findings);
-    const safeFacts = redact(facts, resolvedOptions.root) as ProjectFacts;
+    const safeFacts = redactFacts(facts, resolvedOptions.root);
     await writeReports(
       safeFacts,
       report,
@@ -769,7 +770,7 @@ async function runAnalysis(
       resolved?.output.formats ?? options.output?.formats ?? [],
     );
     writeEngineFailureStderr(persisted, message, "check");
-    const safeFacts = redact(failedFacts, failureRoot) as ProjectFacts;
+    const safeFacts = redactFacts(failedFacts, failureRoot);
     return {
       facts: safeFacts,
       report: failureReport,

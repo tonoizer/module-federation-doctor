@@ -43,7 +43,7 @@ jobs:
       # Production build for each host/remote that registers an mfdoctor adapter.
       - run: pnpm run build
 
-      - uses: tonoizer/module-federation-doctor/.github/actions/workspace-federation-gate@1.1.0
+      - uses: tonoizer/module-federation-doctor/.github/actions/workspace-federation-gate@2.0.5
         with:
           roots: .
           cli: pnpm exec mfdoctor
@@ -56,7 +56,7 @@ jobs:
       #     cache: npm
       # - run: npm ci
       # - run: npm run build
-      # - uses: tonoizer/module-federation-doctor/.github/actions/workspace-federation-gate@1.1.0
+      # - uses: tonoizer/module-federation-doctor/.github/actions/workspace-federation-gate@2.0.5
       #   with:
       #     roots: .
       #     cli: npx mfdoctor

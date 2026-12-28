@@ -100,13 +100,37 @@ function exposeObjectMeta(value: Record<string, unknown>): NormalizedExposeObjec
   return meta.name !== undefined || meta.unknownFields !== undefined ? meta : undefined;
 }
 
+/**
+ * Flatten the collection forms upstream accepts: an object, or an array that
+ * mixes names and objects. A bare name stands for itself.
+ */
+function collectionEntries<T>(
+  input: ReadonlyArray<string | Record<string, T>> | Record<string, T> | undefined,
+): Array<[string, T | string]> {
+  const entries = new Map<string, T | string>();
+  for (const item of Array.isArray(input) ? input : [input]) {
+    if (typeof item === "string") entries.set(item, item);
+    else for (const [key, value] of Object.entries(item ?? {})) entries.set(key, value as T);
+  }
+  return [...entries].sort(([a], [b]) => a.localeCompare(b));
+}
+
+/** Split a `name@entry` or `@scope/name@entry` shorthand. Plain URLs have no name. */
+export function splitRemoteEntry(entry: string): { name?: string; url: string } {
+  const match = /^((?:@[^\s/@:]+\/)?[^\s/@:]+)@(.+)$/s.exec(entry);
+  return match ? { name: match[1]!, url: match[2]! } : { url: entry };
+}
+
+/** Same check as upstream `isRequiredVersion`, plus package-manager protocols. */
+const SHARED_VERSION = /^(?:[\d^=v<>~]|[*xX]$|(?:workspace|catalog|npm):)/;
+
 function normalizeExposes(input: ModuleFederationConfigLike["exposes"]): {
   exposes: Record<string, string>;
   exposeObjects: Record<string, NormalizedExposeObject>;
 } {
   const exposes: Record<string, string> = {};
   const exposeObjects: Record<string, NormalizedExposeObject> = {};
-  for (const [key, value] of Object.entries(input ?? {}).sort(([a], [b]) => a.localeCompare(b))) {
+  for (const [key, value] of collectionEntries(input)) {
     const target = exposeImportTarget(value);
     if (target !== undefined) exposes[key] = target;
     if (typeof value === "object" && value !== null && !Array.isArray(value)) {
@@ -186,16 +210,19 @@ export function normalizeModuleFederation(
   if (!input) return undefined;
   const { exposes, exposeObjects } = normalizeExposes(input.exposes);
   const remotes: Record<string, NormalizedRemote> = {};
-  for (const [name, value] of Object.entries(input.remotes ?? {}).sort(([a], [b]) =>
-    a.localeCompare(b),
-  )) {
-    if (typeof value === "string") {
-      remotes[name] = { name, entry: value, shareScope: ["default"] };
+  for (const [name, value] of collectionEntries(input.remotes)) {
+    if (typeof value === "string" || Array.isArray(value)) {
+      const entry = (Array.isArray(value) ? value[0] : value) ?? "";
+      remotes[name] = {
+        name: splitRemoteEntry(entry).name ?? name,
+        entry,
+        shareScope: ["default"],
+      };
       continue;
     }
     const external = Array.isArray(value.external) ? value.external[0] : value.external;
     remotes[name] = {
-      name: value.name ?? name,
+      name: value.name ?? splitRemoteEntry(external ?? "").name ?? name,
       entry: value.entry ?? external ?? "",
       shareScope: strings(value.shareScope),
       ...(value.alias ? { alias: value.alias } : {}),
@@ -205,56 +232,47 @@ export function normalizeModuleFederation(
     };
   }
   const shared: Record<string, NormalizedShared> = {};
-  if (Array.isArray(input.shared)) {
-    for (const name of [...input.shared].sort())
-      shared[name] = {
-        package: name,
-        singleton: false,
-        eager: false,
-        strictVersion: false,
-        shareScope: ["default"],
-      };
-  } else {
-    for (const [name, value] of Object.entries(input.shared ?? {}).sort(([a], [b]) =>
-      a.localeCompare(b),
-    )) {
-      const requiredVersion = typeof value === "string" ? value : value.requiredVersion;
-      const treeShaking =
-        typeof value === "object" && typeof value.treeShaking === "object"
-          ? value.treeShaking
-          : typeof value === "object" && value.treeShaking
-            ? {}
-            : undefined;
-      shared[name] = {
-        package: name,
-        singleton: typeof value === "object" && (value.singleton ?? false),
-        eager: typeof value === "object" && (value.eager ?? false),
-        strictVersion: typeof value === "object" && (value.strictVersion ?? false),
-        shareScope: typeof value === "object" ? strings(value.shareScope) : ["default"],
-        ...(requiredVersion !== undefined ? { requiredVersion } : {}),
-        ...(typeof value === "object" && value.version !== undefined
-          ? { version: value.version }
-          : {}),
-        ...(typeof value === "object" && value.import !== undefined
-          ? { import: value.import }
-          : {}),
-        ...(typeof value === "object" && value.shareKey ? { shareKey: value.shareKey } : {}),
-        ...(typeof value === "object" && value.request ? { request: value.request } : {}),
-        ...(typeof value === "object" && typeof value.packagePath === "string"
-          ? { packagePath: value.packagePath }
-          : {}),
-        ...(typeof value === "object" && typeof value.layer === "string"
-          ? { layer: value.layer }
-          : {}),
-        ...(typeof value === "object" && typeof value.issuerLayer === "string"
-          ? { issuerLayer: value.issuerLayer }
-          : {}),
-        ...(typeof value === "object" && value.allowNodeModulesSuffixMatch !== undefined
-          ? { allowNodeModulesSuffixMatch: value.allowNodeModulesSuffixMatch }
-          : {}),
-        ...(treeShaking ? { treeShaking } : {}),
-      };
-    }
+  for (const [name, value] of collectionEntries(input.shared)) {
+    // `shared: { react: "react" }` names the module to share, not a version.
+    const isVersion = typeof value === "string" && SHARED_VERSION.test(value);
+    const requiredVersion =
+      typeof value === "string" ? (isVersion ? value : undefined) : value.requiredVersion;
+    const treeShaking =
+      typeof value === "object" && typeof value.treeShaking === "object"
+        ? value.treeShaking
+        : typeof value === "object" && value.treeShaking
+          ? {}
+          : undefined;
+    shared[name] = {
+      package: name,
+      singleton: typeof value === "object" && (value.singleton ?? false),
+      eager: typeof value === "object" && (value.eager ?? false),
+      strictVersion: typeof value === "object" && (value.strictVersion ?? false),
+      shareScope: typeof value === "object" ? strings(value.shareScope) : ["default"],
+      ...(requiredVersion !== undefined ? { requiredVersion } : {}),
+      ...(typeof value === "object" && value.version !== undefined
+        ? { version: value.version }
+        : {}),
+      ...(typeof value === "string" && !isVersion && value && value !== name
+        ? { import: value }
+        : {}),
+      ...(typeof value === "object" && value.import !== undefined ? { import: value.import } : {}),
+      ...(typeof value === "object" && value.shareKey ? { shareKey: value.shareKey } : {}),
+      ...(typeof value === "object" && value.request ? { request: value.request } : {}),
+      ...(typeof value === "object" && typeof value.packagePath === "string"
+        ? { packagePath: value.packagePath }
+        : {}),
+      ...(typeof value === "object" && typeof value.layer === "string"
+        ? { layer: value.layer }
+        : {}),
+      ...(typeof value === "object" && typeof value.issuerLayer === "string"
+        ? { issuerLayer: value.issuerLayer }
+        : {}),
+      ...(typeof value === "object" && value.allowNodeModulesSuffixMatch !== undefined
+        ? { allowNodeModulesSuffixMatch: value.allowNodeModulesSuffixMatch }
+        : {}),
+      ...(treeShaking ? { treeShaking } : {}),
+    };
   }
   const normalized: NormalizedMFConfig = {
     exposes,

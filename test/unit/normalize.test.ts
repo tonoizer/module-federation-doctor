@@ -9,6 +9,72 @@ import { builtInRules } from "../../src/rules.js";
 import type { DoctorFinding, ProjectFacts } from "../../src/types.js";
 
 describe("normalization", () => {
+  it("accepts the array and mixed collection forms upstream accepts", () => {
+    expect(
+      normalizeModuleFederation({
+        name: "app",
+        exposes: ["./Button", { "./Card": "./src/card.ts" }],
+        remotes: [{ shop: "shop@https://example.test/shop.js" }, "legacy"],
+        shared: ["lodash", { react: { singleton: true } }],
+      }),
+    ).toMatchObject({
+      exposes: { "./Button": "./Button", "./Card": "./src/card.ts" },
+      remotes: {
+        shop: { name: "shop", entry: "shop@https://example.test/shop.js" },
+        legacy: { name: "legacy", entry: "legacy" },
+      },
+      shared: {
+        lodash: { package: "lodash", singleton: false },
+        react: { package: "react", singleton: true },
+      },
+    });
+  });
+
+  it("reads the remote name from the entry shorthand, not from the alias", () => {
+    const remotes = normalizeModuleFederation({
+      remotes: {
+        shop: "checkout@https://example.test/remoteEntry.js",
+        list: ["cart@https://example.test/a.js", "cart@https://example.test/b.js"],
+        scoped: "@acme/cart@https://example.test/remoteEntry.js",
+        external: { external: "orders@https://example.test/remoteEntry.js" },
+        named: { name: "kept", external: "other@https://example.test/remoteEntry.js" },
+        cdn: "https://unpkg.com/@acme/cart/remoteEntry.js",
+        auth: "https://user@example.test/remoteEntry.js",
+        promise: "promise new Promise(r => r('a@b'))",
+      },
+    })?.remotes;
+    expect(Object.fromEntries(Object.entries(remotes ?? {}).map(([k, v]) => [k, v.name]))).toEqual({
+      shop: "checkout",
+      list: "cart",
+      scoped: "@acme/cart",
+      external: "orders",
+      named: "kept",
+      cdn: "cdn",
+      auth: "auth",
+      promise: "promise",
+    });
+    expect(remotes?.list?.entry).toBe("cart@https://example.test/a.js");
+  });
+
+  it("treats a shared string as a module request unless it is a version", () => {
+    const shared = normalizeModuleFederation({
+      shared: {
+        react: "react",
+        alias: "./src/alias.ts",
+        vue: "^3.0.0",
+        local: "workspace:*",
+        any: "*",
+      },
+    })?.shared;
+    expect(shared?.react).not.toHaveProperty("requiredVersion");
+    expect(shared?.react).not.toHaveProperty("import");
+    expect(shared?.alias).toMatchObject({ import: "./src/alias.ts" });
+    expect(shared?.alias).not.toHaveProperty("requiredVersion");
+    expect(shared?.vue?.requiredVersion).toBe("^3.0.0");
+    expect(shared?.local?.requiredVersion).toBe("workspace:*");
+    expect(shared?.any?.requiredVersion).toBe("*");
+  });
+
   it("normalizes string and object forms in stable order", () => {
     expect(
       normalizeModuleFederation({
