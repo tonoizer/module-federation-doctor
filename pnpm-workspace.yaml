@@ -43,8 +43,12 @@ dangerouslyAllowAllBuilds: false
 
 # GHSA-wp8c-jm64-5g84, parse5 <8.1.1. Rspress still pulls parse5 7 through unhead.
 # Drop when unhead depends on parse5 >=8.1.1.
+# examples/mixed-federation-issues/host-vite stays on @module-federation/vite
+# 1.23.2 to reproduce module-federation/vite#1429 (fixed in 1.23.4). Its exact
+# dts-plugin 2.9.2 pin pulls vulnerable undici and ws versions.
 overrides:
   "unhead>parse5": 8.1.1
+  "@module-federation/vite@1.23.2>@module-federation/dts-plugin": 2.9.7
 
 allowBuilds:
   "@parcel/watcher": false

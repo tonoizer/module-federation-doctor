@@ -15,6 +15,7 @@ catalogs:
 
 overrides:
   unhead>parse5: 8.1.1
+  '@module-federation/vite@1.23.2>@module-federation/dts-plugin': 2.9.7
 
 importers:
 
@@ -277,8 +278,8 @@ importers:
         specifier: workspace:*
         version: link:../../mixed-federation/shared-ui
       '@module-federation/vite':
-        specifier: 1.26.1
-        version: 1.26.1(typescript@5.9.3)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.1)(jiti@2.7.0)(sass-embedded@1.100.0)(sass@1.100.0)(terser@5.51.4)(yaml@2.9.1))
+        specifier: 1.23.2
+        version: 1.23.2(typescript@5.9.3)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.1)(jiti@2.7.0)(sass-embedded@1.100.0)(sass@1.100.0)(terser@5.51.4)(yaml@2.9.1))
       react:
         specifier: 'catalog:'
         version: 19.3.1
@@ -1464,6 +1465,9 @@ packages:
       webpack:
         optional: true
 
+  '@module-federation/error-codes@2.9.2':
+    resolution: {integrity: sha512-MTpKubqsJSBgnuw+2Pli1kHL4INeHD5cGnHL84oRANwQAWK7b6lN3ZZTmL3FL6lYn65ImineqZNqGWBv5GQVLQ==}
+
   '@module-federation/error-codes@2.9.7':
     resolution: {integrity: sha512-QCJzoKmS88GW18hEhNDwpAy07LIZ9QJsBJ2l+Pjv/ly/eIXofOTPO0nEFl839VUM66Hbk0JXmH42/qS1/Ll5DA==}
 
@@ -1507,20 +1511,35 @@ packages:
       vue-tsc:
         optional: true
 
+  '@module-federation/runtime-core@2.9.2':
+    resolution: {integrity: sha512-S9roTDqLtAWaaDBuug69ZnXXGEx0pUq/yG06J759bjRgfAg2P9+dWEv1q7rB2eMIp7HH4L6s3ColDRYdL6tJ9w==}
+
   '@module-federation/runtime-core@2.9.7':
     resolution: {integrity: sha512-TlJmEnxrCOHXjdzGT8DSeTEyqhua0itFpB/R/mol73uTthFGhcwcS+V2TIs+x8LU1X1DJfGfWmcRcf3Xee3HMA==}
 
   '@module-federation/runtime-tools@2.9.7':
     resolution: {integrity: sha512-NASJrNCNrXdG8eLho9bv1Fm4U5macs3m+VmTyXRkjZG6NLrR9eGLaaE48jp3umXv+BdzvfPusGxiFrSR48FT7Q==}
 
+  '@module-federation/runtime@2.9.2':
+    resolution: {integrity: sha512-1lPZVy7TkMTTBMkkjgQt7jA+9FAx226yQqEz+X0lFAIbpxIWfpzNQLD+7IydEe83ZhDJpK3cv/9bn3jjQBZeqQ==}
+
   '@module-federation/runtime@2.9.7':
     resolution: {integrity: sha512-o88m1WnpX77Cw496EssBoi9kW9tUjc5JKaBE1w2TDgluCjmvktP+ZgUMuQZycLj8n6KxuKtCAzlmIkcSa7Z6jg==}
+
+  '@module-federation/sdk@2.9.2':
+    resolution: {integrity: sha512-ILtBFPuYpVcRA/Qay1lJ2hMtZI8fDE/v1n7xiN17e5qx5rSBR3FaamTsmRpN1hIt+gVnoa76CzOP/Y73d8hHNg==}
 
   '@module-federation/sdk@2.9.7':
     resolution: {integrity: sha512-Geygwct9L/j2Q9lCeMA52wLDorE2VlWL6mOZ1SQ7wvcfi8Q6Hl8+QU/oiGB0qvMkGnW4iHtKoYLvl8lrQRIbew==}
 
   '@module-federation/third-party-dts-extractor@2.9.7':
     resolution: {integrity: sha512-nXDXT1tx79L7c9aGdgAxbEJfYd641NiuZGkolzNvx/skKUra2K0ISjxfPfQkdNYkEtPsSpTSxTHc+qHF8wDDcQ==}
+
+  '@module-federation/vite@1.23.2':
+    resolution: {integrity: sha512-LlfbC+IDFicoPMR/kELhl/1BzSI79SP7dWON6gX/Gm/8SkFXxpHpdQGaJSLSmJvtLbQMTPx0bqZDj4huB2Du3g==}
+    engines: {node: ^20.19.0 || >=22.12.0}
+    peerDependencies:
+      vite: ^5.0.0 || ^6.0.0 || ^7.0.0 || ^8.0.0
 
   '@module-federation/vite@1.26.1':
     resolution: {integrity: sha512-n6kLBAbX0g5u8ObUIipRTotyZGSwlu1SV53grAYFRV0tfUHUyWOUUvUqKjhke4sc02WVDKEbP/9/ye+8a7ZH6A==}
@@ -6079,6 +6098,8 @@ snapshots:
       - bufferutil
       - utf-8-validate
 
+  '@module-federation/error-codes@2.9.2': {}
+
   '@module-federation/error-codes@2.9.7': {}
 
   '@module-federation/inject-external-runtime-core-plugin@2.9.7(@module-federation/runtime-tools@2.9.7)':
@@ -6148,6 +6169,11 @@ snapshots:
       - bufferutil
       - utf-8-validate
 
+  '@module-federation/runtime-core@2.9.2':
+    dependencies:
+      '@module-federation/error-codes': 2.9.2
+      '@module-federation/sdk': 2.9.2
+
   '@module-federation/runtime-core@2.9.7':
     dependencies:
       '@module-federation/error-codes': 2.9.7
@@ -6158,15 +6184,35 @@ snapshots:
       '@module-federation/runtime': 2.9.7
       '@module-federation/webpack-bundler-runtime': 2.9.7
 
+  '@module-federation/runtime@2.9.2':
+    dependencies:
+      '@module-federation/error-codes': 2.9.2
+      '@module-federation/runtime-core': 2.9.2
+      '@module-federation/sdk': 2.9.2
+
   '@module-federation/runtime@2.9.7':
     dependencies:
       '@module-federation/error-codes': 2.9.7
       '@module-federation/runtime-core': 2.9.7
       '@module-federation/sdk': 2.9.7
 
+  '@module-federation/sdk@2.9.2': {}
+
   '@module-federation/sdk@2.9.7': {}
 
   '@module-federation/third-party-dts-extractor@2.9.7': {}
+
+  '@module-federation/vite@1.23.2(typescript@5.9.3)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.1)(jiti@2.7.0)(sass-embedded@1.100.0)(sass@1.100.0)(terser@5.51.4)(yaml@2.9.1))':
+    dependencies:
+      '@module-federation/dts-plugin': 2.9.7(typescript@5.9.3)
+      '@module-federation/runtime': 2.9.2
+      '@module-federation/sdk': 2.9.2
+      vite: 8.4.4(@types/node@26.6.12)(esbuild@0.28.1)(jiti@2.7.0)(sass-embedded@1.100.0)(sass@1.100.0)(terser@5.51.4)(yaml@2.9.1)
+    transitivePeerDependencies:
+      - bufferutil
+      - typescript
+      - utf-8-validate
+      - vue-tsc
 
   '@module-federation/vite@1.26.1(@voidzero-dev/vite-plus-core@8.4.4001(@arethetypeswrong/core@0.18.5)(@types/node@26.6.12)(esbuild@0.28.1)(jiti@2.7.0)(publint@0.3.25)(sass-embedded@1.100.0)(sass@1.100.0)(terser@5.51.4)(typescript@5.9.3)(unrun@0.2.39)(yaml@2.9.1))(typescript@5.9.3)':
     dependencies:
