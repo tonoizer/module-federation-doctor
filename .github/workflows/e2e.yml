@@ -14,6 +14,9 @@ jobs:
     timeout-minutes: 30
     container:
       image: mcr.microsoft.com/playwright:v1.63.0-noble
+      # An init process reaps finished build children. Without one the runner
+      # waits 10 seconds for each zombie process group.
+      options: --init
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
       - uses: ./.github/actions/setup-vp

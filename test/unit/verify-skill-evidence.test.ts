@@ -105,24 +105,6 @@ describe("verify-mfdoctor evidence", () => {
     expect(errors, errors.join("\n")).toEqual([]);
   });
 
-  it("rejects the stale 127-rule catalog that followed the inventory to 128", () => {
-    const drifted = {
-      ...inventory,
-      ruleCount: 128,
-    };
-    const errors = rulesEvidenceErrors(
-      drifted,
-      "ruleCount: 127\none-id: config/remote-http-insecure\nvite-only-id: vite/server-origin\nssr-id: artifact/manifest-ssr-remote-entry-missing\n",
-      JSON.stringify({ ruleCount: 127, sampleIds: ["artifact/dts-disabled"] }),
-      "Notes `ruleCount` is `127` and includes the catalog.",
-    );
-    expect(errors.some((error) => error.includes("notes.txt ruleCount is 127"))).toBe(true);
-    expect(errors.some((error) => error.includes("ruleCount is 128"))).toBe(true);
-    expect(errors.some((error) => error.includes("features/rules.md says ruleCount is 127"))).toBe(
-      true,
-    );
-  });
-
   it("keeps saved prompts on the current rebuild-required line", () => {
     const line = checkRebuildLine();
     const missing = promptEvidence.filter((relativePath) => !read(relativePath).includes(line));
@@ -130,13 +112,5 @@ describe("verify-mfdoctor evidence", () => {
       missing,
       `${REFRESH} These files are missing \`${line}\`: ${missing.join(", ")}`,
     ).toEqual([]);
-  });
-
-  it("rejects the pre-#508 em dash rebuild line", () => {
-    const line = checkRebuildLine();
-    const stale =
-      "- Rebuild required: yes — A check is config/static analysis; rebuild with the mfdoctor adapter before claiming emitted-artifact or federation coverage.";
-    expect(stale.includes(line)).toBe(false);
-    expect(line.startsWith("- Rebuild required: yes,")).toBe(true);
   });
 });

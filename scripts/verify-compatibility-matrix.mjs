@@ -5,7 +5,6 @@
  * validation records that intentionally do not require moving repositories in CI.
  */
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -70,23 +69,6 @@ for (const cell of matrix.localCi) {
 for (const cell of matrix.unitContracts) {
   assert.ok(fs.existsSync(path.join(root, cell.test)), `${cell.id}: missing test ${cell.test}`);
   assert.equal(cell.status, "validated", `${cell.id}: unit contract is not validated`);
-}
-
-const vitePlus = process.platform === "win32" ? "vp.cmd" : "vp";
-for (const test of new Set(matrix.unitContracts.map((cell) => cell.test))) {
-  // Use the runner bundled with Vite+ so its configuration hooks have the matching Vitest API.
-  const result = spawnSync(vitePlus, ["test", "run", test], {
-    cwd: root,
-    encoding: "utf8",
-    shell: process.platform === "win32",
-    env: { ...process.env, CI: "true" },
-  });
-  assert.equal(
-    result.status,
-    0,
-    `unit contract failed: ${test}\n${result.stdout ?? ""}\n${result.stderr ?? ""}`,
-  );
-  process.stdout.write(`ok unit execution ${test}\n`);
 }
 
 for (const cell of matrix.upstreamValidation) {

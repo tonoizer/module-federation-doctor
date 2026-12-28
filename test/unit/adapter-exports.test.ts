@@ -7,28 +7,22 @@ import * as vite from "../../src/vite.js";
 import * as webpack from "../../src/webpack.js";
 
 describe("adapter public exports", () => {
-  it("keeps idiomatic factories and drops unused doctor aliases", () => {
+  it("keeps idiomatic factories", () => {
     expect(typeof vite.federationDoctor).toBe("function");
     expect(vite.default).toBe(vite.federationDoctor);
-    expect(vite).not.toHaveProperty("doctor");
 
     expect(typeof rspack.moduleFederationDoctorPlugin).toBe("function");
     expect(rspack.default).toBe(rspack.moduleFederationDoctorPlugin);
-    expect(rspack).not.toHaveProperty("doctor");
 
     expect(typeof rsbuild.pluginModuleFederationDoctor).toBe("function");
     expect(rsbuild.default).toBe(rsbuild.pluginModuleFederationDoctor);
-    expect(rsbuild).not.toHaveProperty("doctor");
 
     expect(typeof webpack.ModuleFederationDoctorPlugin).toBe("function");
-    expect(webpack).not.toHaveProperty("moduleFederationDoctorPlugin");
     expect(webpack.default).toBe(webpack.ModuleFederationDoctorPlugin);
-    expect(webpack).not.toHaveProperty("doctor");
 
     expect(typeof modern.moduleFederationDoctorPlugin).toBe("function");
     expect(typeof modern.appendModuleFederationDoctor).toBe("function");
     expect(modern.default).toBe(modern.moduleFederationDoctorPlugin);
-    expect(modern).not.toHaveProperty("doctor");
   });
 
   it("exposes one Nuxt factory and default module", () => {

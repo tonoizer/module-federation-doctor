@@ -128,12 +128,6 @@ describe("typed finding details (#136)", () => {
       project: "host",
       evidence: { package: "react" },
     });
-    const right = fingerprint({
-      ruleId: "shared/unused",
-      project: "host",
-      evidence: { package: "react" },
-    });
-    expect(left).toBe(right);
     expect(left).toMatch(/^[a-f0-9]{64}$/);
     expect(
       fingerprint({

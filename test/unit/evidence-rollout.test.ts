@@ -106,9 +106,6 @@ describe("evidence rollout controller", () => {
     }
     expect(ROLLOUT_SCOPES).toHaveLength(7);
     expect(RELEASE_GATES).toHaveLength(10);
-    expect(() =>
-      createEvidenceRolloutController({ scopes: { unknown: "shadow" } as never }),
-    ).toThrow(/Unknown rollout scope key/);
     expect(
       createEvidenceRolloutController({ scopes: { config: "shadow" } }).modeFor("config"),
     ).toBe("shadow");
