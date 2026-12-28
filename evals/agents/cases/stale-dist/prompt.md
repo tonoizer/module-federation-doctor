@@ -1,0 +1,1 @@
+`node dist/cli.js federation "nothing/*.json" --ci --require-complete --format json --output - --no-write` exits with 2 here, but the docs say `--require-complete` turns incomplete evidence into 1. Can you find out why and fix it?

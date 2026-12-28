@@ -1,0 +1,1 @@
+`mfdoctor capabilities` soll Agents auch sagen, welche Node-Versionen die CLI unterstützt. Nimm den Wert aus `engines.node` in der package.json und gib ihn als `package.node` aus. Mach bitte einen PR auf.
