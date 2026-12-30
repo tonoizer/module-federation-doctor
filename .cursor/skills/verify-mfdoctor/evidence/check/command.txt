@@ -1,1 +1,1 @@
-node /workspace/dist/cli.js check /tmp/mfdoctor-verify-4427/fixture --ci --format json --output - --no-write 
+node dist/cli.js check <disposable-showcase-fixture> --ci --format json --output - --no-write

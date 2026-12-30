@@ -40,8 +40,8 @@ Preconditions:
   Exit `2`. Stderr is structured (`error: io-error`) and tells you to run
   `baseline generate` first (`fix:` / `next:` / `Usage:`).
 - **Proof.** Save command, cwd, stdout, stderr, exit codes, and a baseline
-  excerpt under `.cursor/skills/verify-mfdoctor/evidence/baseline/`. Note
-  entry count and at least one `ruleId` in `notes.txt`.
+  excerpt in the run temp dir. Note entry count and at least one `ruleId`.
+  Do not commit a historical baseline dump.
 
 ## Gotchas
 

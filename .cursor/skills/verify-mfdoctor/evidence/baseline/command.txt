@@ -1,1 +1,0 @@
-node dist/cli.js baseline generate <report.json> --out <baseline.json>

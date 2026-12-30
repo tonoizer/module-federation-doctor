@@ -88,5 +88,5 @@ keeps the maintainer source list. High-level entry points:
 
 The official agent-skill repository currently has no license file. mfdoctor does
 not vendor its code or browser asset. mfdoctor-specific agent UX prefers CLI and
-plugin finding output; `.agents/skills/mf` remains for Module Federation
-concepts.
+plugin finding output. For Module Federation concepts, use the upstream `mf`
+skill.

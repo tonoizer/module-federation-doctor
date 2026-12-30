@@ -99,4 +99,5 @@ bridges. See `EVIDENCE_ROLLOUT_V2.md`.
 - Scraping private Module Federation fields
 
 For Module Federation concepts (shared, remotes, Bridge, observability), use the
-upstream `mf` skill, not this playbook.
+upstream `mf` skill at
+https://github.com/module-federation/agent-skills/tree/main/skills/mf.

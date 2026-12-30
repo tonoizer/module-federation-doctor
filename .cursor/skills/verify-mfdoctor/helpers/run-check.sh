@@ -41,12 +41,12 @@ cp "$doctor_out" "$EVIDENCE_DIR/doctor-stdout.json"
 mkdir -p "$TMP_ROOT"
 FIXTURE_DST="$TMP_ROOT/fixture"
 cp -a "$FIXTURE_SRC" "$FIXTURE_DST"
+rm -rf "$FIXTURE_DST/.mf"
 
 CMD=(node "$CLI" check "$FIXTURE_DST" --ci --format json --output - --no-write)
-printf '%q ' "${CMD[@]}" >"$EVIDENCE_DIR/command.txt"
-echo >>"$EVIDENCE_DIR/command.txt"
-pwd >"$EVIDENCE_DIR/cwd.txt"
-echo "$FIXTURE_DST" >"$EVIDENCE_DIR/fixture-cwd.txt"
+printf '%s\n' 'node dist/cli.js check <disposable-showcase-fixture> --ci --format json --output - --no-write' >"$EVIDENCE_DIR/command.txt"
+printf '%s\n' '.' >"$EVIDENCE_DIR/cwd.txt"
+printf '%s\n' '<disposable-showcase-fixture>' >"$EVIDENCE_DIR/fixture-cwd.txt"
 
 set +e
 "${CMD[@]}" >"$EVIDENCE_DIR/stdout.json" 2>"$EVIDENCE_DIR/stderr.txt"
@@ -65,7 +65,7 @@ NOTES="$EVIDENCE_DIR/notes.txt"
 {
   echo "feature-id: check"
   echo "entry-point: node dist/cli.js check <disposable-showcase-fixture> --ci --format json --output - --no-write"
-  echo "fixture-src: $FIXTURE_SRC"
+  echo "fixture-src: examples/showcase/config/remote-http-insecure"
   echo "no-write-side-effect: .mf absent under fixture copy (observed)"
   if command -v python3 >/dev/null 2>&1; then
     python3 - "$EVIDENCE_DIR/stdout.json" <<'PY'

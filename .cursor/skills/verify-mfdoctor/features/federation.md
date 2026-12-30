@@ -34,10 +34,9 @@ Preconditions:
   Exit code `2`. Stderr is structured: `error: invalid-project-facts`, message
   `No project reports matched.`, then `fix:` / `next:` / `Usage:`. The same
   command plus `--require-complete` exits `1` with the same stderr shape.
-- **Proof.** Save stdout/stderr/exit under
-  `.cursor/skills/verify-mfdoctor/evidence/federation/`. Note at least one
-  `findings[].ruleId` in `notes.txt`. Confirm `--no-write` did not create
-  `.mf/doctor` at the repo root.
+- **Proof.** Save stdout/stderr/exit in the run temp dir. Note at least one
+  `findings[].ruleId`. Confirm `--no-write` did not create `.mf/doctor` at
+  the repo root. Do not commit a historical federation dump.
 
 ## Gotchas
 

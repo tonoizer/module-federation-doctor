@@ -18,3 +18,4 @@ doctor-terminal.txt
 .dev.vars*
 .env*
 nohup.out
+.cursor/skills/verify-mfdoctor/scratch/

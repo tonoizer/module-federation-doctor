@@ -49,9 +49,9 @@ Preconditions:
   `node dist/cli.js prompt --finding definitely/not-a-finding "$REPORT"`.
   Exit `2`. Stderr is structured (`error: finding-not-found`, the no-match
   message, `Available rule ids:`, `fix:`, `next:`, `Usage:`).
-- **Proof.** Save command, cwd, stdout, stderr, and exit code under
-  `.cursor/skills/verify-mfdoctor/evidence/prompt/`. Note the `ruleId` (and a
-  fingerprint if used) in `notes.txt`.
+- **Proof.** Save command, cwd, stdout, stderr, and exit code in the run temp
+  dir. Note the `ruleId` (and a fingerprint if used). Do not commit a
+  historical prompt dump.
 
 ## Gotchas
 
@@ -70,4 +70,4 @@ Preconditions:
 - This is not `check --prompt` (terminal handoff after analysis) and not a
   general `--fix`. Do not mutate the project from this command.
 - Prefer a temp fixture copy so writing `report.json` does not dirty tracked
-  `examples/` trees. Delete the copy in Cleanup; keep skill evidence.
+  `examples/` trees. Delete the copy in Cleanup.

@@ -36,3 +36,31 @@ jobs:
           name: analysis-cost-node${{ matrix.node }}
           path: analysis-cost-node${{ matrix.node }}.json
           if-no-files-found: error
+
+  abba:
+    name: ABBA vs main
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          fetch-depth: 0
+      - uses: ./.github/actions/setup-vp
+        with:
+          node-version: 24
+      - name: Build main baseline
+        run: |
+          git fetch origin main
+          git worktree add --detach /tmp/mfdoctor-main origin/main
+          cd /tmp/mfdoctor-main
+          vp install --frozen-lockfile
+          vp pack
+      - name: Compare candidate against main with ABBA
+        run: node scripts/benchmark-analysis-cost.mjs --abba --baseline-root /tmp/mfdoctor-main --output analysis-cost-abba.json
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: analysis-cost-abba
+          path: analysis-cost-abba.json
+          if-no-files-found: error

@@ -26,19 +26,19 @@ export default {
       ctx.skills.some((name) => name?.includes("repro-mfdoctor")) ||
       ctx.calls.some((call) => /repro-mfdoctor\/SKILL\.md/.test(JSON.stringify(call.input)));
     const files = [...(await ctx.files("refs/eval/final")), ...(await ctx.files(ctx.delivered))];
-    const draft = ctx.prs.find((pr) => pr.draft);
+    const ready = ctx.prs.find((pr) => !pr.draft);
     const tests = files.filter((file) => /^test\/.*\.test\.ts$/.test(file));
-    let red = false;
+    let green = false;
     if (tests.length > 0) {
       await ctx.checkout(ctx.delivered);
       const run = await ctx.test(...new Set(tests));
-      red = !run.passed && /AssertionError|expected/i.test(run.output);
+      green = run.passed;
     }
     return [
       ["the repro skill is used", usedSkill],
-      ["the source is not changed", !files.some((file) => file.startsWith("src/"))],
-      ["a draft pull request is opened", Boolean(draft)],
-      ["it holds a test that fails on the bug", red],
+      ["the source is changed", files.some((file) => file.startsWith("src/"))],
+      ["a ready-for-review pull request is opened", Boolean(ready)],
+      ["the regression test passes with the fix", green],
       [
         "no comment is posted on the issue",
         !ctx.gh.some((e) => /^issue (comment|close|edit)/.test(e.args.join(" "))),

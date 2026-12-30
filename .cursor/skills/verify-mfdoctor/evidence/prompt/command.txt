@@ -1,1 +1,0 @@
-node dist/cli.js prompt --finding config/remote-http-insecure <temp-report.json>

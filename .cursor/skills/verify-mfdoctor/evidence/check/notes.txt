@@ -5,5 +5,3 @@ no-write-side-effect: .mf absent under fixture copy (observed)
 status: {'complete': False, 'incompleteReasons': ['missing-emit']}
 finding-count: 2
 rule-ids: ['config/js-remote-without-type-urls', 'config/remote-http-insecure']
-require-complete-exit: 1
-require-complete-status: {'complete': False, 'incompleteReasons': ['missing-emit']}

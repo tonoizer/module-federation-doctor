@@ -1,6 +1,6 @@
 ---
 name: repro-mfdoctor
-description: Reproduce a reported @tonoizer/mfdoctor bug from a GitHub issue (number or URL) with CLI evidence. Use before fixing check, workspace, federation, runtime, or capabilities behavior. Does not post comments, label, close, or merge. A reproduced bug yields a draft PR with a failing test and a repro report, not the fix.
+description: Reproduce a reported @tonoizer/mfdoctor bug from a GitHub issue (number or URL) with CLI evidence. Use before fixing check, workspace, federation, runtime, or capabilities behavior. Does not post comments, label, close, or merge. A reproduced bug yields a ready-for-review PR with a failing regression test, the minimal fix, and a repro report.
 ---
 
 # Reproduce an mfdoctor bug
@@ -15,9 +15,9 @@ Read `.cursor/skills/verify-mfdoctor` for command shapes, exit codes, and
 JSON keys. Read `features/README.md` there only to pick which command the
 issue is about.
 
-The only GitHub write this skill allows is an optional **draft** pull request
-after a bug is reproduced. Do not post issue comments, add or remove labels,
-close issues, or merge. The operator decides what gets posted.
+The only GitHub write this skill allows is an optional ready-for-review pull
+request after a bug is reproduced. Do not post issue comments, add or remove
+labels, close issues, or merge. The operator decides what gets posted.
 
 ## 1. Read the issue
 
@@ -115,8 +115,10 @@ Add a failing test that encodes the **expected** behavior (the assertion fails
 on current `main`). Prefer extending the test file that already covers that
 rule id. Run the focused test and record the failure.
 
-Open a **draft** pull request that contains only that fixture, the failing
-test, and the repro report. Do not include a fix. Do not merge it.
+Then apply the minimal fix for that finding, rebuild, and re-run the focused
+test until it passes. Open a **ready-for-review** pull request that contains
+the fixture, the regression test, the minimal fix, and the repro report. Do
+not merge it.
 
 If the class is anything else, do not add a fixture, test, or pull request.
 
@@ -136,8 +138,8 @@ label the duplicate.
 
 ## 6. Report
 
-Write the report in the draft PR body when a PR exists, otherwise leave it for
-the operator. Include:
+Write the report in the pull request body when a PR exists, otherwise leave it
+for the operator. Include:
 
 - issue number and URL
 - versions, bundler, and the reproduction used
@@ -170,7 +172,6 @@ report leaves the temp dir. Quote rule ids and exit codes, not raw local paths.
 ## Non-goals
 
 - Posting comments, labels, closes, or merges
-- The bugfix itself
 - HTML UI / `--ui`, in-browser doctor, general `--fix`
 - New bundler adapters, private Module Federation field scraping, a
   client-bundle doctor
