@@ -38,8 +38,9 @@ the recipe.
 
 - Capture the user action and the resulting state (stdout/stderr/exit + JSON
   fields and/or `.mf/doctor` presence).
-- CLI proof includes command, cwd, stdout, stderr, and exit code under
-  `.cursor/skills/verify-mfdoctor/evidence/<feature-id>/`.
+- CLI proof includes command, cwd, stdout, stderr, and exit code. Keep the
+  capture in the run temp dir. The committed canonical examples are
+  `evidence/capabilities/` and `evidence/check/`.
 - Mutation / emit proof includes a second read of `.mf/doctor/project.json` or
   `report.json` after the build.
 - Record the feature ID and entry point with every artifact.

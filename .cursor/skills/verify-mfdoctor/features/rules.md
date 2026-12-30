@@ -29,8 +29,12 @@ Preconditions:
 - **Unknown ID.** Run `node dist/cli.js rules definitely/not-a-rule`. Exit `2`.
   Stderr is structured (`error: rule-not-found`, `Unknown rule: …`, `fix:`,
   `next:`, `Usage:`). Near-miss ids may add `Did you mean:`.
-- **Proof.** Save catalog or single-rule stdout under
-  `.cursor/skills/verify-mfdoctor/evidence/rules/` (truncate huge catalogs if needed, but keep schemaVersion + a sample rule ID). Notes `ruleCount` is `132` and includes `artifact/manifest-ssr-remote-entry-missing` and `federation/vite-webpack-nonsingleton-share`. Keep the Vite-only `supportedBundlers` assertion in notes or `stdout-vite-only.json`.
+- **Proof.** Capture catalog or single-rule stdout in the run temp dir
+  (truncate huge catalogs if needed, but keep schemaVersion + a sample rule
+  ID). `ruleCount` is `132` and includes
+  `artifact/manifest-ssr-remote-entry-missing` and
+  `federation/vite-webpack-nonsingleton-share`. Keep the Vite-only
+  `supportedBundlers` assertion. Do not commit a historical rules dump.
 
 ## Gotchas
 

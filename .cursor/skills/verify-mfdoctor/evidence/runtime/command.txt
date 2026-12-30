@@ -1,1 +1,0 @@
-node dist/cli.js runtime <trace.json> <quoted-project.json-glob> --format json --output - --no-write

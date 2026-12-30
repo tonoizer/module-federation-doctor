@@ -27,7 +27,7 @@ Preconditions:
 - **Assert operations contract.** Confirm `operations.schemaVersion` is `1` and `operations.commands` includes those same names (plus `help`). Each command object has `arguments`, `options`, `network`, `writtenArtifacts`, and `errorCodes`. Each `errorCodes.*` entry includes `exitCode`, `description`, and a non-empty `fix` remediation string. `operations.commands.check.writtenArtifacts` includes `<diagnostics-dir>/verification-plan.json`. `operations.commands.{check,workspace,federation}.options` include `--require-complete`. `nonInteractive.flags` also includes `--require-complete`.
 - **Assert bundler matrix.** Confirm `bundlerMatrix.supported` is `vite`, `rspack`, `rsbuild`, `webpack` and `bundlerMatrix.partial` includes `rolldown`, `modern`, and `nuxt`.
 - **Assert exit semantics.** Confirm `exitCodes` maps `0` / `1` / `2` (success / policy-fail / usage-or-incomplete-analysis). `--require-complete` turns incomplete evidence into policy-fail (`1`) instead of usage-or-incomplete (`2`) on `check` / `workspace` / `federation`.
-- **Proof.** Save stdout to `.cursor/skills/verify-mfdoctor/evidence/capabilities/stdout.json` with `exit-code.txt` containing `0`.
+- **Proof.** Save stdout to `.cursor/skills/verify-mfdoctor/evidence/capabilities/stdout.json` with `exit-code.txt` containing `0`. Refresh that canonical example when the CLI contract changes.
 
 ## Gotchas
 

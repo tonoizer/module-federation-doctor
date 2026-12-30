@@ -25,6 +25,7 @@ jobs:
       - run: vp run knip
       - run: vp run changeset:check
       - run: vp run policy:check
+      - run: vp run playbook:check
       # setup-vp already built dist/, which the remaining steps read.
       - run: node scripts/generate-rule-inventory.mjs --check
       - run: node scripts/evidence-drift-check.mjs

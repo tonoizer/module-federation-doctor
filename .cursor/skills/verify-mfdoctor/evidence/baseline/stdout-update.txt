@@ -1,1 +1,0 @@
-Updated baseline at /tmp/mfdoctor-verify-maintain-rest-5062/prompt-baseline/mfdoctor.baseline.json (2 entries)

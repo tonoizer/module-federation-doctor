@@ -40,10 +40,9 @@ Preconditions:
   `node dist/cli.js runtime /tmp/mfdoctor-verify-missing-trace.json "examples/showcase/runtime/green/*.project.json"`.
   Exit code `2`. Stderr is structured (`error: invalid-report`) and mentions
   the unreadable trace, plus `fix:` / `next:` / `Usage:`.
-- **Proof.** Save stdout/stderr/exit under
-  `.cursor/skills/verify-mfdoctor/evidence/runtime/`. Note rule IDs (or empty
-  findings) in `notes.txt`. Confirm `--no-write` did not create `.mf/doctor`
-  at the repo root.
+- **Proof.** Save stdout/stderr/exit in the run temp dir. Note rule IDs (or
+  empty findings). Confirm `--no-write` did not create `.mf/doctor` at the
+  repo root. Do not commit a historical runtime dump.
 
 ## Gotchas
 

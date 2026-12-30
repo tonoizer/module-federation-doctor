@@ -151,12 +151,15 @@ Helper for the default offline check proof:
 
 ## Evidence
 
-Named directory that **survives cleanup**:
+Capture proof for the current run under `/tmp/mfdoctor-verify-*` or
+`.cursor/skills/verify-mfdoctor/scratch/`. Do not commit per-feature historical
+dumps.
 
-`.cursor/skills/verify-mfdoctor/evidence/<feature-id>/`
+Canonical committed examples (refresh these when the CLI contract or the
+default check proof changes):
 
-Committed example of one successful proof is OK. Scratch temps are gitignored
-under `.cursor/skills/verify-mfdoctor/scratch/` (or use `/tmp/mfdoctor-verify-*`).
+- `.cursor/skills/verify-mfdoctor/evidence/capabilities/`
+- `.cursor/skills/verify-mfdoctor/evidence/check/`
 
 Capture at least:
 
@@ -186,9 +189,11 @@ Proof standards:
 - Delete any `.mf/doctor` trees you created **inside those temps**.
 - For plugin-emit builds: kill only PIDs you started (never kill by process
   name).
-- **Never delete** `.cursor/skills/verify-mfdoctor/evidence/`.
+- Keep the canonical committed examples in
+  `.cursor/skills/verify-mfdoctor/evidence/capabilities/` and
+  `.cursor/skills/verify-mfdoctor/evidence/check/`.
 
-After cleanup, confirm evidence still exists at the named path.
+After cleanup, confirm those canonical examples still exist.
 
 ## Helpers
 

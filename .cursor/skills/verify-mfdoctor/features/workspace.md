@@ -37,8 +37,8 @@ Preconditions:
 - **Nested example (optional, heavier).** Build with
   `vp run --filter './examples/nested-federation/**' build`, then
   `node dist/cli.js workspace examples/nested-federation --format terminal,json`.
-- **Proof.** Save stdout/stderr/exit under
-  `.cursor/skills/verify-mfdoctor/evidence/workspace/`.
+- **Proof.** Save stdout/stderr/exit in the run temp dir. Do not commit a
+  historical workspace dump.
 
 ## Gotchas
 

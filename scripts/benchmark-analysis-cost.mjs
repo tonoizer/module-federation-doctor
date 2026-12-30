@@ -29,6 +29,7 @@ import {
   highWaterRssBytes,
   sourceFilesFromFixtureFiles,
 } from "./analysis-benchmark-guards.mjs";
+import { runAbbaComparison } from "./analysis-abba.mjs";
 
 const repository = path.resolve(import.meta.dirname, "..");
 const repositoryRealPath = await fs.realpath(repository);
@@ -40,6 +41,12 @@ if (outputIndex >= 0 && !process.argv[outputIndex + 1])
   throw new Error("--output requires a repository-relative destination");
 const outputRelativePath = outputIndex >= 0 ? process.argv[outputIndex + 1] : undefined;
 const updateExpected = process.argv.includes("--update-golden");
+const abba = process.argv.includes("--abba");
+const baselineRootIndex = process.argv.indexOf("--baseline-root");
+if (baselineRootIndex >= 0 && !process.argv[baselineRootIndex + 1])
+  throw new Error("--baseline-root requires a directory");
+const baselineRoot = baselineRootIndex >= 0 ? process.argv[baselineRootIndex + 1] : undefined;
+if (abba && !baselineRoot) throw new Error("--abba requires --baseline-root");
 
 function isWithin(base, candidate) {
   const relative = path.relative(base, candidate);
@@ -882,6 +889,14 @@ const report = {
   scaleResults,
   failures,
 };
+if (abba) {
+  const comparison = await runAbbaComparison({
+    baselineRoot,
+    candidateRoot: repository,
+  });
+  report.abba = comparison;
+  if (!comparison.semanticEqual) failures.push("ABBA comparison changed semantic output");
+}
 if (outputPath) {
   await writeValidatedJson(outputRelativePath, "--output destination", report);
 }

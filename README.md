@@ -394,8 +394,8 @@ dump via `--diagnostics-dir`). Use `--no-score` / `--no-prompt` to hide terminal
 footers; JSON reports still include `summary.score`. Offline: `mfdoctor prompt --finding
 <id>` and `--diagnostics-dir` for handoff dumps. After install, agents should read
 [`AGENTS.md`](./AGENTS.md) or `skills/mfdoctor/SKILL.md` from the package. For
-Module Federation concepts, use the upstream `mf` skill (this repository vendors
-it under `.agents/skills/mf` for maintainers). Upstream evidence for rule work
+Module Federation concepts, use the upstream `mf` skill at
+https://github.com/module-federation/agent-skills/tree/main/skills/mf. Upstream evidence for rule work
 lives in the
 [contribution guide](https://github.com/tonoizer/module-federation-doctor/blob/main/CONTRIBUTING.md#research-sources).
 

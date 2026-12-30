@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
@@ -6,9 +6,10 @@ import { buildVerificationPlan, renderVerificationPlan } from "../../src/agent-p
 import type { DoctorReport } from "../../src/types.js";
 
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "../..");
+const evidenceRoot = join(repoRoot, ".cursor/skills/verify-mfdoctor/evidence");
 
 const REFRESH =
-  "Refresh .cursor/skills/verify-mfdoctor evidence in the same pull request so it matches the current CLI.";
+  "Refresh .cursor/skills/verify-mfdoctor/evidence/capabilities and evidence/check in the same pull request so they match the current CLI.";
 
 interface InventoryFile {
   ruleCount: number;
@@ -17,53 +18,6 @@ interface InventoryFile {
 
 function read(relativePath: string): string {
   return readFileSync(join(repoRoot, relativePath), "utf8");
-}
-
-function noteField(notes: string, key: string): string | undefined {
-  return new RegExp(`^${key}: (.*)$`, "m").exec(notes)?.[1];
-}
-
-function rulesEvidenceErrors(
-  inventory: InventoryFile,
-  notes: string,
-  excerpt: string,
-  featureDoc: string,
-): string[] {
-  const errors: string[] = [];
-  const noted = Number(noteField(notes, "ruleCount"));
-  if (noted !== inventory.ruleCount) {
-    errors.push(
-      `${REFRESH} evidence/rules/notes.txt ruleCount is ${noted}; fixtures/rule-inventory/v1.json ruleCount is ${inventory.ruleCount}.`,
-    );
-  }
-  const catalog = JSON.parse(excerpt) as { ruleCount?: number; sampleIds?: string[] };
-  if (catalog.ruleCount !== inventory.ruleCount) {
-    errors.push(
-      `${REFRESH} evidence/rules/stdout-catalog-excerpt.json ruleCount is ${catalog.ruleCount}; fixtures/rule-inventory/v1.json ruleCount is ${inventory.ruleCount}.`,
-    );
-  }
-  const ids = new Set(inventory.rules.map((rule) => rule.id));
-  for (const key of ["one-id", "vite-only-id", "ssr-id"]) {
-    const id = noteField(notes, key);
-    if (id && ids.has(id)) continue;
-    errors.push(
-      `${REFRESH} evidence/rules/notes.txt ${key} is ${id ?? "missing"}; that id must stay in the rule inventory.`,
-    );
-  }
-  for (const id of catalog.sampleIds ?? []) {
-    if (ids.has(id)) continue;
-    errors.push(
-      `${REFRESH} evidence/rules/stdout-catalog-excerpt.json sample id ${id} is not in the rule inventory.`,
-    );
-  }
-  const documented = /ruleCount` is `(\d+)`/.exec(featureDoc);
-  const documentedCount = documented?.[1];
-  if (documentedCount !== undefined && Number(documentedCount) !== inventory.ruleCount) {
-    errors.push(
-      `${REFRESH} features/rules.md says ruleCount is ${documentedCount}; fixtures/rule-inventory/v1.json ruleCount is ${inventory.ruleCount}.`,
-    );
-  }
-  return errors;
 }
 
 function checkRebuildLine(): string {
@@ -86,31 +40,56 @@ function checkRebuildLine(): string {
   return line;
 }
 
-const promptEvidence = [
-  ".cursor/skills/verify-mfdoctor/evidence/prompt/stdout.txt",
-  ".cursor/skills/verify-mfdoctor/evidence/prompt/stdout-top.txt",
-  ".cursor/skills/verify-mfdoctor/evidence/plugin-emit/build-stdout.txt",
-];
-
 describe("verify-mfdoctor evidence", () => {
   const inventory = JSON.parse(read("fixtures/rule-inventory/v1.json")) as InventoryFile;
 
-  it("keeps the rules catalog evidence aligned with the inventory", () => {
-    const errors = rulesEvidenceErrors(
-      inventory,
-      read(".cursor/skills/verify-mfdoctor/evidence/rules/notes.txt"),
-      read(".cursor/skills/verify-mfdoctor/evidence/rules/stdout-catalog-excerpt.json"),
-      read(".cursor/skills/verify-mfdoctor/features/rules.md"),
-    );
-    expect(errors, errors.join("\n")).toEqual([]);
+  it("keeps only the two canonical committed evidence examples", () => {
+    const entries = readdirSync(evidenceRoot, { withFileTypes: true })
+      .filter((entry) => entry.isDirectory())
+      .map((entry) => entry.name)
+      .sort();
+    expect(entries).toEqual(["capabilities", "check"]);
   });
 
-  it("keeps saved prompts on the current rebuild-required line", () => {
-    const line = checkRebuildLine();
-    const missing = promptEvidence.filter((relativePath) => !read(relativePath).includes(line));
+  it("keeps the capabilities example on the current package contract", () => {
+    const capabilities = JSON.parse(
+      read(".cursor/skills/verify-mfdoctor/evidence/capabilities/stdout.json"),
+    ) as { package?: { name?: string }; schemaVersion?: number };
+    expect(capabilities.package?.name).toBe("@tonoizer/mfdoctor");
+    expect(capabilities.schemaVersion).toBe(1);
+    expect(read(".cursor/skills/verify-mfdoctor/evidence/capabilities/exit-code.txt").trim()).toBe(
+      "0",
+    );
+  });
+
+  it("keeps the check example on a real finding and incomplete status", () => {
+    const report = JSON.parse(
+      read(".cursor/skills/verify-mfdoctor/evidence/check/stdout.json"),
+    ) as {
+      findings?: Array<{ ruleId?: string }>;
+      status?: { complete?: boolean };
+    };
     expect(
-      missing,
-      `${REFRESH} These files are missing \`${line}\`: ${missing.join(", ")}`,
-    ).toEqual([]);
+      report.findings?.some((finding) => finding.ruleId === "config/remote-http-insecure"),
+    ).toBe(true);
+    expect(report.status?.complete).toBe(false);
+    expect(read(".cursor/skills/verify-mfdoctor/evidence/check/notes.txt")).toContain(
+      "config/remote-http-insecure",
+    );
+  });
+
+  it("keeps the rules feature doc aligned with the inventory", () => {
+    const featureDoc = read(".cursor/skills/verify-mfdoctor/features/rules.md");
+    const documented = /ruleCount` is `(\d+)`/.exec(featureDoc);
+    expect(documented?.[1], REFRESH).toBe(String(inventory.ruleCount));
+    expect(featureDoc).toContain("artifact/manifest-ssr-remote-entry-missing");
+    expect(featureDoc).toContain("federation/vite-webpack-nonsingleton-share");
+    const ids = new Set(inventory.rules.map((rule) => rule.id));
+    expect(ids.has("artifact/manifest-ssr-remote-entry-missing")).toBe(true);
+    expect(ids.has("federation/vite-webpack-nonsingleton-share")).toBe(true);
+  });
+
+  it("renders the current rebuild-required line for check verification plans", () => {
+    expect(checkRebuildLine()).toMatch(/Rebuild required:/);
   });
 });

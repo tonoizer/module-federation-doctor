@@ -1,13 +1,16 @@
-# mfdoctor agent playbook
+# mfdoctor
 
-Use this when installing or running `@tonoizer/mfdoctor` to diagnose or fix
-Module Federation issues. Prefer this package's CLI/plugin output over guessing.
+Use this file when installing or running `@tonoizer/mfdoctor`, or when changing
+this repository. After `pnpm add -D @tonoizer/mfdoctor`, it ships at
+`node_modules/@tonoizer/mfdoctor/AGENTS.md`. The same consumer playbook is
+packaged as `skills/mfdoctor/SKILL.md`. `pnpm check` fails when those two drift
+on commands, flags, or hard rules.
 
-After `pnpm add -D @tonoizer/mfdoctor`, this file ships at
-`node_modules/@tonoizer/mfdoctor/AGENTS.md`. The same playbook is also packaged
-as a Cursor/agent skill at `skills/mfdoctor/SKILL.md`.
+## Package users
 
-## Intended loop
+Prefer this package's CLI/plugin JSON over guessing or scraping terminal ANSI.
+
+### Intended loop
 
 1. **capabilities**, discover the versioned CLI contract (no project config, no
    network):
@@ -35,7 +38,7 @@ as a Cursor/agent skill at `skills/mfdoctor/SKILL.md`.
    mfdoctor adapter when emit evidence is needed, then re-run `check` (and
    `workspace` / `federation` in monorepos) until policy passes.
 
-## Read remediations
+### Read remediations
 
 Prefer the written report over engine stderr (a failure that already wrote
 `.mf/doctor/report.json` does not repeat a long `mfdoctor could not complete`
@@ -48,7 +51,7 @@ dump):
 - `mfdoctor prompt --finding <ruleId|fingerprint> .mf/doctor/report.json`
 - `.mf/doctor/diagnostics/summary.md` when `--diagnostics-dir` was used
 
-## Hard rules
+### Hard rules
 
 - **No suppressions unless the user asked.** Do not add baselines, severity
   overrides, rule `off`, governance waivers, or allowlists to clear findings
@@ -62,7 +65,7 @@ dump):
   workspace/federation gate. Treat exit code `2` and `doctor/partial-analysis`
   as incomplete analysis, not a pass.
 
-## Evidence v2 stays legacy by default
+### Evidence v2 stays legacy by default
 
 All 132 built-in rules are `migrated` to the evidence-aware contract, but
 default rollout is still `legacy` until #87. Do not treat
@@ -71,7 +74,7 @@ JSON, SARIF, fingerprints, and custom rules remain V1. Do not change env
 defaults, promote scopes to `v2-compat`, or merge the dual rule/federation
 bridges. See `EVIDENCE_ROLLOUT_V2.md`.
 
-## Exit codes
+### Exit codes
 
 | Code | Meaning             |
 | ---- | ------------------- |
@@ -79,7 +82,7 @@ bridges. See `EVIDENCE_ROLLOUT_V2.md`.
 | `1`  | Policy failed       |
 | `2`  | Analysis incomplete |
 
-## Out of scope (do not invent)
+### Out of scope (do not invent)
 
 mfdoctor does not ship or expect agents to invent:
 
@@ -94,32 +97,66 @@ mfdoctor does not ship or expect agents to invent:
 - Scraping private Module Federation fields
 
 For Module Federation concepts (shared, remotes, Bridge, observability), use the
-upstream `mf` skill, not this playbook.
+upstream `mf` skill at
+https://github.com/module-federation/agent-skills/tree/main/skills/mf.
 
-## Repository agents
+## Repository contributors
 
-These rules apply when changing this repository. Diagnosing a consumer app
-stays in the loop above.
+Diagnosing a consumer app stays in the package-user loop above.
 
-- Set up a fresh checkout with `pnpm install && pnpm build`. Every `vp run` task
-  needs `dist/`. When `vp` is not found, use `pnpm exec vp`.
-- `vp run policy:check` keeps the ten-day `minimumReleaseAge`
-  gate (strict, fail closed when a publish time is missing) and allows only
-  exact excludes that `pnpm-lock.yaml` already installs. If a version is too
-  new, regenerate the lockfile onto a version that clears the gate.
-- Stay a post-emit doctor. Do not add items from the out-of-scope list. A
-  bundler adapter is allowed only when the maintainer asks.
-- Open pull requests. Do not merge them. Keep each pull request to one purpose.
-- Behavior changes need tests. User-visible package changes need a changeset.
-  See `CONTRIBUTING.md`.
-- When a CLI output contract changes, refresh `.cursor/skills/verify-mfdoctor`
-  evidence in the same pull request.
-- Reproduce a reported bug with `.cursor/skills/repro-mfdoctor` before writing
-  a fix. That skill's pull request is the failing test and the repro report,
-  not the fix. Prove user-facing CLI and post-emit behavior with
-  `.cursor/skills/verify-mfdoctor`.
-- Do not wait for CI in a `sleep`, `while`, or `--watch` command. Read the checks
-  once. When some are pending, say which, say what you will not do until they
-  finish, and end the turn, or use a tool that wakes you on CI events.
-- When a pull request can't be opened, put its full title and description in the
-  final message. The reader can't open files on your machine.
+### Design principles
+
+- Zero false positives: a built-in finding must be justified by public config,
+  emit, or a documented contract.
+- Bounded analysis cost: honor analysis budgets. Incomplete analysis is exit
+  `2`, never a silent pass.
+- Post-emit doctor: adapters read public build outputs only.
+- Fail closed: missing publish times, incomplete analysis, and drift checks
+  fail the gate.
+
+### Project goals
+
+- `pnpm check` is the single local gate.
+- Built-in rules stay inventoried in `src/rule-inventory.ts` with a demo tag.
+- CLI JSON and SARIF stay the machine contract.
+
+### Non-goals
+
+Do not add items from the out-of-scope list. A bundler adapter is allowed only
+when the maintainer asks. Do not merge pull requests. Keep each pull request to
+one purpose.
+
+### Gate
+
+```bash
+pnpm install && pnpm build
+pnpm check
+```
+
+Every `vp run` task needs `dist/`. When `vp` is not found, use `pnpm exec vp`.
+`vp run policy:check` keeps the ten-day `minimumReleaseAge` gate (strict, fail
+closed when a publish time is missing) and allows only exact excludes that
+`pnpm-lock.yaml` already installs. If a version is too new, regenerate the
+lockfile onto a version that clears the gate.
+
+Behavior changes need tests. User-visible package changes need a changeset.
+See `CONTRIBUTING.md`.
+
+### Skills
+
+- Consumer diagnosis: `skills/mfdoctor/SKILL.md`
+- Reproduce a bug, then land the regression test and minimal fix in one
+  ready-for-review pull request: `.cursor/skills/repro-mfdoctor/SKILL.md`
+- Prove CLI and post-emit behavior: `.cursor/skills/verify-mfdoctor/SKILL.md`
+
+When a CLI output contract changes, refresh the canonical
+`.cursor/skills/verify-mfdoctor/evidence/capabilities/` and
+`.cursor/skills/verify-mfdoctor/evidence/check/` examples in the same pull
+request.
+
+Do not wait for CI in a `sleep`, `while`, or `--watch` command. Read the checks
+once. When some are pending, say which, say what you will not do until they
+finish, and end the turn, or use a tool that wakes you on CI events.
+
+When a pull request can't be opened, put its full title and description in the
+final message. The reader can't open files on your machine.
