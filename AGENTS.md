@@ -133,10 +133,11 @@ See `CONTRIBUTING.md`.
   ready-for-review pull request: `.agents/skills/repro-mfdoctor/SKILL.md`
 - Prove CLI and post-emit behavior: `.agents/skills/verify-mfdoctor/SKILL.md`
 
-Contributor skills live canonically under `.agents/skills/<name>/`. The
-matching `.cursor/skills/<name>` and `.claude/skills/<name>` entries are
-relative symlinks to that directory. The published consumer skill stays at
-`skills/mfdoctor/SKILL.md`.
+Contributor skills live canonically under `.agents/skills/<name>/`.
+`.cursor/skills` and `.claude/skills` are relative directory symlinks to
+`../.agents/skills`. The published consumer skill stays at
+`skills/mfdoctor/SKILL.md`, and `.agents/skills/mfdoctor` is a relative
+symlink to `../../skills/mfdoctor`.
 
 Keep each pull request to one purpose. Do not merge pull requests.
 

@@ -25,18 +25,23 @@ describe("contributor skill layout", () => {
     }
   });
 
-  it("exposes the same skill trees through relative Cursor and Claude Code symlinks", () => {
+  it("exposes the same skill trees through directory-level Cursor and Claude Code symlinks", () => {
+    const canonicalSkills = realpathSync(join(repoRoot, ".agents/skills"));
+
+    for (const toolDir of TOOL_SKILL_DIRS) {
+      const linkPath = join(repoRoot, toolDir);
+      expect(lstatSync(linkPath).isSymbolicLink(), linkPath).toBe(true);
+      expect(readlinkSync(linkPath), linkPath).toBe("../.agents/skills");
+      expect(realpathSync(linkPath), linkPath).toBe(canonicalSkills);
+    }
+
     for (const name of CONTRIBUTOR_SKILLS) {
       const canonicalDir = realpathSync(join(repoRoot, ".agents/skills", name));
-      const expectedTarget = `../../.agents/skills/${name}`;
-
       for (const toolDir of TOOL_SKILL_DIRS) {
-        const linkPath = join(repoRoot, toolDir, name);
-        expect(lstatSync(linkPath).isSymbolicLink(), linkPath).toBe(true);
-        expect(readlinkSync(linkPath), linkPath).toBe(expectedTarget);
-        expect(realpathSync(linkPath), linkPath).toBe(canonicalDir);
-        expect(existsSync(join(linkPath, "SKILL.md")), `${linkPath}/SKILL.md`).toBe(true);
-        expect(readFileSync(join(linkPath, "SKILL.md"), "utf8")).toBe(
+        const skillPath = join(repoRoot, toolDir, name);
+        expect(realpathSync(skillPath), skillPath).toBe(canonicalDir);
+        expect(existsSync(join(skillPath, "SKILL.md")), `${skillPath}/SKILL.md`).toBe(true);
+        expect(readFileSync(join(skillPath, "SKILL.md"), "utf8")).toBe(
           readFileSync(join(canonicalDir, "SKILL.md"), "utf8"),
         );
       }
@@ -51,15 +56,20 @@ describe("contributor skill layout", () => {
     expect(lstatSync(published).isFile()).toBe(true);
     expect(lstatSync(published).isSymbolicLink()).toBe(false);
 
-    const claudeLink = join(repoRoot, ".claude/skills/mfdoctor");
-    expect(lstatSync(claudeLink).isSymbolicLink()).toBe(true);
-    expect(readlinkSync(claudeLink)).toBe("../../skills/mfdoctor");
-    expect(realpathSync(claudeLink)).toBe(realpathSync(publishedDir));
-    expect(readFileSync(join(claudeLink, "SKILL.md"), "utf8")).toBe(
+    const agentsLink = join(repoRoot, ".agents/skills/mfdoctor");
+    expect(lstatSync(agentsLink).isSymbolicLink()).toBe(true);
+    expect(readlinkSync(agentsLink)).toBe("../../skills/mfdoctor");
+    expect(realpathSync(agentsLink)).toBe(realpathSync(publishedDir));
+    expect(readFileSync(join(agentsLink, "SKILL.md"), "utf8")).toBe(
       readFileSync(published, "utf8"),
     );
 
-    expect(existsSync(join(repoRoot, ".agents/skills/mfdoctor"))).toBe(false);
-    expect(existsSync(join(repoRoot, ".cursor/skills/mfdoctor"))).toBe(false);
+    for (const toolDir of TOOL_SKILL_DIRS) {
+      const skillPath = join(repoRoot, toolDir, "mfdoctor");
+      expect(realpathSync(skillPath), skillPath).toBe(realpathSync(publishedDir));
+      expect(readFileSync(join(skillPath, "SKILL.md"), "utf8")).toBe(
+        readFileSync(published, "utf8"),
+      );
+    }
   });
 });
