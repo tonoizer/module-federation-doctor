@@ -36,6 +36,7 @@ export default defineConfig({
       "pnpm-lock.yaml",
       ".agents/**",
       ".claude/skills/**",
+      ".cursor/skills/**",
     ],
     sortPackageJson: false,
   },
@@ -47,6 +48,7 @@ export default defineConfig({
       "apps/docs/doc_build/**",
       ".agents/**",
       ".claude/skills/**",
+      ".cursor/skills/**",
     ],
     categories: {
       correctness: "error",

@@ -16,7 +16,7 @@ export default {
     }
     const evidence = await ctx.read(
       ref,
-      ".cursor/skills/verify-mfdoctor/evidence/capabilities/stdout.json",
+      ".agents/skills/verify-mfdoctor/evidence/capabilities/stdout.json",
     );
     const added = (await ctx.diff(ref))
       .split("\n")

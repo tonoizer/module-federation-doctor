@@ -6,10 +6,10 @@ import { buildVerificationPlan, renderVerificationPlan } from "../../src/agent-p
 import type { DoctorReport } from "../../src/types.js";
 
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "../..");
-const evidenceRoot = join(repoRoot, ".cursor/skills/verify-mfdoctor/evidence");
+const evidenceRoot = join(repoRoot, ".agents/skills/verify-mfdoctor/evidence");
 
 const REFRESH =
-  "Refresh .cursor/skills/verify-mfdoctor/evidence/capabilities and evidence/check in the same pull request so they match the current CLI.";
+  "Refresh .agents/skills/verify-mfdoctor/evidence/capabilities and evidence/check in the same pull request so they match the current CLI.";
 
 interface InventoryFile {
   ruleCount: number;
@@ -53,18 +53,18 @@ describe("verify-mfdoctor evidence", () => {
 
   it("keeps the capabilities example on the current package contract", () => {
     const capabilities = JSON.parse(
-      read(".cursor/skills/verify-mfdoctor/evidence/capabilities/stdout.json"),
+      read(".agents/skills/verify-mfdoctor/evidence/capabilities/stdout.json"),
     ) as { package?: { name?: string }; schemaVersion?: number };
     expect(capabilities.package?.name).toBe("@tonoizer/mfdoctor");
     expect(capabilities.schemaVersion).toBe(1);
-    expect(read(".cursor/skills/verify-mfdoctor/evidence/capabilities/exit-code.txt").trim()).toBe(
+    expect(read(".agents/skills/verify-mfdoctor/evidence/capabilities/exit-code.txt").trim()).toBe(
       "0",
     );
   });
 
   it("keeps the check example on a real finding and incomplete status", () => {
     const report = JSON.parse(
-      read(".cursor/skills/verify-mfdoctor/evidence/check/stdout.json"),
+      read(".agents/skills/verify-mfdoctor/evidence/check/stdout.json"),
     ) as {
       findings?: Array<{ ruleId?: string }>;
       status?: { complete?: boolean };
@@ -73,13 +73,13 @@ describe("verify-mfdoctor evidence", () => {
       report.findings?.some((finding) => finding.ruleId === "config/remote-http-insecure"),
     ).toBe(true);
     expect(report.status?.complete).toBe(false);
-    expect(read(".cursor/skills/verify-mfdoctor/evidence/check/notes.txt")).toContain(
+    expect(read(".agents/skills/verify-mfdoctor/evidence/check/notes.txt")).toContain(
       "config/remote-http-insecure",
     );
   });
 
   it("keeps the rules feature doc aligned with the inventory", () => {
-    const featureDoc = read(".cursor/skills/verify-mfdoctor/features/rules.md");
+    const featureDoc = read(".agents/skills/verify-mfdoctor/features/rules.md");
     const documented = /ruleCount` is `(\d+)`/.exec(featureDoc);
     expect(documented?.[1], REFRESH).toBe(String(inventory.ruleCount));
     expect(featureDoc).toContain("artifact/manifest-ssr-remote-entry-missing");

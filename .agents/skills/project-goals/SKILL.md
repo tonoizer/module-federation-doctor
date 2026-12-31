@@ -10,7 +10,7 @@ description: >-
 
 A change is done only when the matching bar below is green. Incomplete
 analysis is exit `2`, never a pass. Design constraints live in
-`.cursor/skills/design-principles/SKILL.md`.
+`.agents/skills/design-principles/SKILL.md`.
 
 ## Project
 
@@ -23,8 +23,8 @@ analysis is exit `2`, never a pass. Design constraints live in
   `pnpm check`) fails when a tag is missing or mismatched.
 - CLI JSON and SARIF stay the machine contract. When that contract
   changes, refresh
-  `.cursor/skills/verify-mfdoctor/evidence/capabilities/` and
-  `.cursor/skills/verify-mfdoctor/evidence/check/` in the same pull
+  `.agents/skills/verify-mfdoctor/evidence/capabilities/` and
+  `.agents/skills/verify-mfdoctor/evidence/check/` in the same pull
   request.
 - Behavior changes need tests. User-visible package changes need a
   changeset.
@@ -69,8 +69,8 @@ files automatically.
   the expected findings.
 
 Prove CLI and post-emit behavior with
-`.cursor/skills/verify-mfdoctor/SKILL.md`. Reproduce a reported bug with
-`.cursor/skills/repro-mfdoctor/SKILL.md`.
+`.agents/skills/verify-mfdoctor/SKILL.md`. Reproduce a reported bug with
+`.agents/skills/repro-mfdoctor/SKILL.md`.
 
 ## Non-goals
 

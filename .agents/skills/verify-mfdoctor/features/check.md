@@ -35,14 +35,14 @@ Preconditions:
 - **Confirm no-write.** Assert `$FIXTURE/.mf` was **not** created when `--no-write` was used.
 - **Optional write path.** On a temp copy only: omit `--no-write`, use `--format terminal,json,sarif` and optionally `--diagnostics-dir .mf/doctor/diagnostics`. Confirm `.mf/doctor/report.json` exists afterward. SARIF `results.sarif` includes rule `help.text`, result `properties.fix`, and `runs[0].properties.incompleteReasons[]` `{code,fix}` remediations (JSON `status.incompleteReasons` stays the code list).
 - **Proof.** Store command, cwd, stdout JSON, stderr, exit code under
-  `.cursor/skills/verify-mfdoctor/evidence/check/`. Note at least one
+  `.agents/skills/verify-mfdoctor/evidence/check/`. Note at least one
   `findings[].ruleId` and the `status` object in `notes.txt`. Refresh that
   canonical example when the default check proof changes.
 
 Helper:
 
 ```bash
-.cursor/skills/verify-mfdoctor/helpers/run-check.sh
+.agents/skills/verify-mfdoctor/helpers/run-check.sh
 ```
 
 ## Gotchas

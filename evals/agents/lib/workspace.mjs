@@ -95,7 +95,7 @@ export async function createWorkspace({ repo, base, tooling, root, testCase }) {
   }
   await rm(path.join(dir, "evals"), { recursive: true, force: true });
   // Skills name fixed /tmp paths; parallel runs must not share them.
-  for (const skills of [".cursor/skills", ".claude/skills"]) {
+  for (const skills of [".agents/skills", ".cursor/skills", ".claude/skills"]) {
     const skillsDir = path.join(dir, skills);
     if (!existsSync(skillsDir)) continue;
     for (const file of await readdir(skillsDir, { recursive: true, withFileTypes: true })) {

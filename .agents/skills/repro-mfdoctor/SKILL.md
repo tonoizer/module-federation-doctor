@@ -11,7 +11,7 @@ with proof. Primary surface is the CLI built from current `main`
 `federationDoctor` build. This is not the docs site, not an HTML dashboard,
 not an in-browser doctor, and not a general `--fix`.
 
-Read `.cursor/skills/verify-mfdoctor` for command shapes, exit codes, and
+Read `.agents/skills/verify-mfdoctor` for command shapes, exit codes, and
 JSON keys. Read `features/README.md` there only to pick which command the
 issue is about.
 

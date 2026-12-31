@@ -12,8 +12,8 @@ Load this skill before a design choice, a new built-in rule, or a scope
 change. Apply the principles in order. When two conflict, the earlier one
 wins unless a later principle names an explicit exception.
 
-Success bars live in `.cursor/skills/project-goals/SKILL.md`. A new ask is
-checked with `.cursor/skills/empirical-research/SKILL.md`. Consumer diagnosis
+Success bars live in `.agents/skills/project-goals/SKILL.md`. A new ask is
+checked with `.agents/skills/empirical-research/SKILL.md`. Consumer diagnosis
 stays on `AGENTS.md` (`## Package users`) and `skills/mfdoctor/SKILL.md`.
 
 ## 1. Post-emit doctor
@@ -74,6 +74,6 @@ client-bundle doctor, MCP servers, VS Code problem matchers, or
 1. Name the decision.
 2. Cite the principle that picks a side.
 3. If no principle applies, stop and use
-   `.cursor/skills/empirical-research/SKILL.md`.
+   `.agents/skills/empirical-research/SKILL.md`.
 4. Record the principle that changed the decision in the pull request or
    research verdict.
