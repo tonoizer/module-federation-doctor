@@ -104,27 +104,8 @@ https://github.com/module-federation/agent-skills/tree/main/skills/mf.
 
 Diagnosing a consumer app stays in the package-user loop above.
 
-### Design principles
-
-- Zero false positives: a built-in finding must be justified by public config,
-  emit, or a documented contract.
-- Bounded analysis cost: honor analysis budgets. Incomplete analysis is exit
-  `2`, never a silent pass.
-- Post-emit doctor: adapters read public build outputs only.
-- Fail closed: missing publish times, incomplete analysis, and drift checks
-  fail the gate.
-
-### Project goals
-
-- `pnpm check` is the single local gate.
-- Built-in rules stay inventoried in `src/rule-inventory.ts` with a demo tag.
-- CLI JSON and SARIF stay the machine contract.
-
-### Non-goals
-
-Do not add items from the out-of-scope list. A bundler adapter is allowed only
-when the maintainer asks. Do not merge pull requests. Keep each pull request to
-one purpose.
+Load the contributor skills below before changing architecture, rules, or
+scope. The local gate is `pnpm check`.
 
 ### Gate
 
@@ -145,9 +126,14 @@ See `CONTRIBUTING.md`.
 ### Skills
 
 - Consumer diagnosis: `skills/mfdoctor/SKILL.md`
+- Design decisions: `.cursor/skills/design-principles/SKILL.md`
+- Success bars: `.cursor/skills/project-goals/SKILL.md`
+- Evaluate a new ask: `.cursor/skills/empirical-research/SKILL.md`
 - Reproduce a bug, then land the regression test and minimal fix in one
   ready-for-review pull request: `.cursor/skills/repro-mfdoctor/SKILL.md`
 - Prove CLI and post-emit behavior: `.cursor/skills/verify-mfdoctor/SKILL.md`
+
+Keep each pull request to one purpose. Do not merge pull requests.
 
 When a CLI output contract changes, refresh the canonical
 `.cursor/skills/verify-mfdoctor/evidence/capabilities/` and
