@@ -126,18 +126,23 @@ See `CONTRIBUTING.md`.
 ### Skills
 
 - Consumer diagnosis: `skills/mfdoctor/SKILL.md`
-- Design decisions: `.cursor/skills/design-principles/SKILL.md`
-- Success bars: `.cursor/skills/project-goals/SKILL.md`
-- Evaluate a new ask: `.cursor/skills/empirical-research/SKILL.md`
+- Design decisions: `.agents/skills/design-principles/SKILL.md`
+- Success bars: `.agents/skills/project-goals/SKILL.md`
+- Evaluate a new ask: `.agents/skills/empirical-research/SKILL.md`
 - Reproduce a bug, then land the regression test and minimal fix in one
-  ready-for-review pull request: `.cursor/skills/repro-mfdoctor/SKILL.md`
-- Prove CLI and post-emit behavior: `.cursor/skills/verify-mfdoctor/SKILL.md`
+  ready-for-review pull request: `.agents/skills/repro-mfdoctor/SKILL.md`
+- Prove CLI and post-emit behavior: `.agents/skills/verify-mfdoctor/SKILL.md`
+
+Contributor skills live canonically under `.agents/skills/<name>/`. The
+matching `.cursor/skills/<name>` and `.claude/skills/<name>` entries are
+relative symlinks to that directory. The published consumer skill stays at
+`skills/mfdoctor/SKILL.md`.
 
 Keep each pull request to one purpose. Do not merge pull requests.
 
 When a CLI output contract changes, refresh the canonical
-`.cursor/skills/verify-mfdoctor/evidence/capabilities/` and
-`.cursor/skills/verify-mfdoctor/evidence/check/` examples in the same pull
+`.agents/skills/verify-mfdoctor/evidence/capabilities/` and
+`.agents/skills/verify-mfdoctor/evidence/check/` examples in the same pull
 request.
 
 Do not wait for CI in a `sleep`, `while`, or `--watch` command. Read the checks

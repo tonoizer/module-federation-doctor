@@ -146,20 +146,20 @@ run them unless proving that mapped network feature.
 Helper for the default offline check proof:
 
 ```bash
-.cursor/skills/verify-mfdoctor/helpers/run-check.sh
+.agents/skills/verify-mfdoctor/helpers/run-check.sh
 ```
 
 ## Evidence
 
 Capture proof for the current run under `/tmp/mfdoctor-verify-*` or
-`.cursor/skills/verify-mfdoctor/scratch/`. Do not commit per-feature historical
+`.agents/skills/verify-mfdoctor/scratch/`. Do not commit per-feature historical
 dumps.
 
 Canonical committed examples (refresh these when the CLI contract or the
 default check proof changes):
 
-- `.cursor/skills/verify-mfdoctor/evidence/capabilities/`
-- `.cursor/skills/verify-mfdoctor/evidence/check/`
+- `.agents/skills/verify-mfdoctor/evidence/capabilities/`
+- `.agents/skills/verify-mfdoctor/evidence/check/`
 
 Capture at least:
 
@@ -190,8 +190,8 @@ Proof standards:
 - For plugin-emit builds: kill only PIDs you started (never kill by process
   name).
 - Keep the canonical committed examples in
-  `.cursor/skills/verify-mfdoctor/evidence/capabilities/` and
-  `.cursor/skills/verify-mfdoctor/evidence/check/`.
+  `.agents/skills/verify-mfdoctor/evidence/capabilities/` and
+  `.agents/skills/verify-mfdoctor/evidence/check/`.
 
 After cleanup, confirm those canonical examples still exist.
 
@@ -204,7 +204,7 @@ After cleanup, confirm those canonical examples still exist.
 Invocation from repo root (script must be executable):
 
 ```bash
-.cursor/skills/verify-mfdoctor/helpers/run-check.sh
+.agents/skills/verify-mfdoctor/helpers/run-check.sh
 ```
 
 Optional env:

@@ -14,8 +14,8 @@ behavior change. Do not guess from docs or memory. Turn the ask into
 testable assumptions, check them against the repository, and deliver one
 verdict.
 
-Read `.cursor/skills/design-principles/SKILL.md` and
-`.cursor/skills/project-goals/SKILL.md` first. Cite those files; do not
+Read `.agents/skills/design-principles/SKILL.md` and
+`.agents/skills/project-goals/SKILL.md` first. Cite those files; do not
 restate their lists.
 
 ## 1. Restate the ask
@@ -50,7 +50,7 @@ Prefer the cheapest check that could prove the ask wrong:
    `examples/showcase/`, `fixtures/`).
 2. The built CLI (`node dist/cli.js`) and, when emit is involved, a
    `federationDoctor` build. Follow
-   `.cursor/skills/verify-mfdoctor/SKILL.md`.
+   `.agents/skills/verify-mfdoctor/SKILL.md`.
 3. Seeded parser/graph invariants, `pnpm playbook:check`, and
    `pnpm check` when the change touches those surfaces.
 4. `pnpm benchmark:analysis` (and ABBA against `main` on a pull request)
