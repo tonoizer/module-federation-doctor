@@ -253,6 +253,11 @@ function legacyEvidenceRule(
  * Run correlateRuntime as the compatibility oracle for one runtime rule when
  * attribution is exact and runtime.trace prerequisites are satisfied.
  */
+const RECORDING_WIDE_RULE_IDS: ReadonlySet<MigratedRuntimeEvidenceRuleId> = new Set([
+  "runtime/bridge-rerender",
+  "runtime/bridge-route-fanout",
+]);
+
 function runtimeEvidenceRule(id: MigratedRuntimeEvidenceRuleId): EvidenceAwareRule {
   return {
     meta: requireRuleInventoryEntry(id),
@@ -315,9 +320,15 @@ function runtimeEvidenceRule(id: MigratedRuntimeEvidenceRuleId): EvidenceAwareRu
           reasonCode: "evidence-inconclusive" as const,
         };
       }
-      const findings = correlateRuntime(exactTraces, projects).filter(
-        (finding) => finding.ruleId === id,
-      );
+      // Bridge costs span reports: judge the whole recording, then report each cost
+      // once, on the trace that the finding names.
+      const findings = RECORDING_WIDE_RULE_IDS.has(id)
+        ? correlateRuntime(traces, projects).filter(
+            (finding) =>
+              finding.ruleId === id &&
+              exactTraces.some((trace) => trace.traceId === finding.evidence.traceId),
+          )
+        : correlateRuntime(exactTraces, projects).filter((finding) => finding.ruleId === id);
       if (findings.length === 0) {
         return {
           outcome: "pass" as const,

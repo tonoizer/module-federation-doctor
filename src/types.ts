@@ -1222,6 +1222,13 @@ export interface RuntimeTraceReport {
     errorCode?: string;
     retryable?: boolean;
   }>;
+  /** Compact Bridge activity. Counts are lower bounds: collectors drop old events. */
+  bridge?: {
+    /** One entry per mounted remote app, as seen from the producer side. */
+    mounts: Array<{ id: string; module: string; renders: number; updates: number }>;
+    /** Popstate events sent by mounted remote apps. `route` is a hash, never a path. */
+    routeSyncs: Array<{ at: number; module: string; route: string }>;
+  };
   diagnosis?: {
     owner?: string;
     ownerHint?: string;

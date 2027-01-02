@@ -96,6 +96,13 @@ interface Parsed {
 
 const outputFormats = new Set<OutputFormat>(["terminal", "json", "sarif"]);
 const DEFAULT_RUNTIME_PROJECTS = ".mf/doctor/**/project.json";
+/** Package managers link workspace packages into node_modules; `**` must not walk those cycles. */
+const PROJECT_GLOB_OPTIONS = {
+  absolute: true,
+  onlyFiles: true,
+  followSymbolicLinks: false,
+  ignore: ["**/node_modules/**"],
+};
 const DEFAULT_BASELINE_OUT = "mfdoctor.baseline.json";
 const DEFAULT_REPORT = ".mf/doctor/report.json";
 
@@ -836,7 +843,7 @@ export async function main(argv = process.argv.slice(2)): Promise<number> {
         );
       }
       const { default: fg } = await import("fast-glob");
-      const files = await fg(parsed.patterns, { absolute: true, onlyFiles: true });
+      const files = await fg(parsed.patterns, PROJECT_GLOB_OPTIONS);
       return await runFederationAnalysis(
         files,
         parsed.formats,
@@ -878,7 +885,7 @@ export async function main(argv = process.argv.slice(2)): Promise<number> {
       }
       const patterns = parsed.patterns.length > 0 ? parsed.patterns : [DEFAULT_RUNTIME_PROJECTS];
       const { default: fg } = await import("fast-glob");
-      const files = await fg(patterns, { absolute: true, onlyFiles: true, cwd: root });
+      const files = await fg(patterns, { ...PROJECT_GLOB_OPTIONS, cwd: root });
       if (files.length === 0) throw noProjectReportsError("runtime");
       const formats = parsed.formats;
       const outputDirectory = path.resolve(root, ".mf/doctor");

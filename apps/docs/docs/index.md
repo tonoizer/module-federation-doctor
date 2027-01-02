@@ -10,7 +10,7 @@ hero:
       text: Install mfdoctor
       link: /setup
     - theme: alt
-      text: Explore 132 rules
+      text: Explore 134 rules
       link: /rules/
 
 features: []

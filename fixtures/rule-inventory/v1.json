@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "generatedFrom": "src/rule-inventory.ts",
-  "ruleCount": 132,
-  "migratedCount": 132,
+  "ruleCount": 134,
+  "migratedCount": 134,
   "compatibilityExceptionCount": 0,
   "compatibilityExceptions": [],
   "rules": [
@@ -8392,6 +8392,152 @@
       },
       "evidenceReads": ["project.scope", "moduleFederation", "bundler.externals"],
       "migrationNote": "Group 6; Requires public bundler externals facts from adapters or DoctorOptions.externals; skips when unobserved. Migrated through the evidence-aware rollout bridge with golden V1 parity in shadow and v2-compat modes."
+    },
+    {
+      "id": "runtime/bridge-rerender",
+      "version": "1",
+      "group": 5,
+      "status": "migrated",
+      "demo": "unit",
+      "defaultSeverity": "info",
+      "confidenceCeiling": "high",
+      "owner": {
+        "name": "mfdoctor maintainers"
+      },
+      "remediation": {
+        "summary": "A recording shows a mounted Bridge remote app rendered again from its root many times. The host does this whenever a prop of the bridged component changes identity, such as an inline callback.",
+        "documentation": "/rules/runtime/bridge-rerender",
+        "fix": "Pass stable props (`useCallback`, `useMemo`, constants) to the bridged component, and keep fast-changing values out of them."
+      },
+      "prerequisites": {
+        "allOf": [
+          {
+            "predicate": "project.scope",
+            "layer": "declared",
+            "subjectKind": "runtime-instance",
+            "minimumConfidence": "high",
+            "minimumCompleteness": "complete"
+          },
+          {
+            "predicate": "runtime.trace",
+            "layer": "runtime",
+            "subjectKind": "runtime-instance",
+            "minimumConfidence": "high",
+            "minimumCompleteness": "complete"
+          }
+        ]
+      },
+      "applicability": {
+        "adapters": [
+          {
+            "name": "vite"
+          },
+          {
+            "name": "rspack"
+          },
+          {
+            "name": "rsbuild"
+          },
+          {
+            "name": "webpack"
+          },
+          {
+            "name": "modern"
+          }
+        ],
+        "bundlers": [
+          {
+            "name": "vite"
+          },
+          {
+            "name": "rspack"
+          },
+          {
+            "name": "rsbuild"
+          },
+          {
+            "name": "webpack"
+          },
+          {
+            "name": "modern"
+          }
+        ]
+      },
+      "evidenceReads": ["project.scope", "runtime.trace"],
+      "migrationNote": "Group 5; Recorded producer updates are exact lower bounds; fewer than ten per mounted app stay silent. Migrated through the evidence-aware rollout bridge with golden V1 parity in shadow and v2-compat modes."
+    },
+    {
+      "id": "runtime/bridge-route-fanout",
+      "version": "1",
+      "group": 5,
+      "status": "migrated",
+      "demo": "unit",
+      "defaultSeverity": "info",
+      "confidenceCeiling": "high",
+      "owner": {
+        "name": "mfdoctor maintainers"
+      },
+      "remediation": {
+        "summary": "Each mounted Bridge remote app sends its own popstate event for a host navigation, and every router on the page handles all of them.",
+        "documentation": "/rules/runtime/bridge-route-fanout",
+        "fix": "Mount only the routed remotes the current page needs, so that one navigation sends fewer popstate events."
+      },
+      "prerequisites": {
+        "allOf": [
+          {
+            "predicate": "project.scope",
+            "layer": "declared",
+            "subjectKind": "runtime-instance",
+            "minimumConfidence": "high",
+            "minimumCompleteness": "complete"
+          },
+          {
+            "predicate": "runtime.trace",
+            "layer": "runtime",
+            "subjectKind": "runtime-instance",
+            "minimumConfidence": "high",
+            "minimumCompleteness": "complete"
+          }
+        ]
+      },
+      "applicability": {
+        "adapters": [
+          {
+            "name": "vite"
+          },
+          {
+            "name": "rspack"
+          },
+          {
+            "name": "rsbuild"
+          },
+          {
+            "name": "webpack"
+          },
+          {
+            "name": "modern"
+          }
+        ],
+        "bundlers": [
+          {
+            "name": "vite"
+          },
+          {
+            "name": "rspack"
+          },
+          {
+            "name": "rsbuild"
+          },
+          {
+            "name": "webpack"
+          },
+          {
+            "name": "modern"
+          }
+        ]
+      },
+      "evidenceReads": ["project.scope", "runtime.trace"],
+      "migrationNote": "Group 5; Each mounted app announces a route change once, so repeated events for one change are exact. Migrated through the evidence-aware rollout bridge with golden V1 parity in shadow and v2-compat modes."
     },
     {
       "id": "runtime/error-correlated",

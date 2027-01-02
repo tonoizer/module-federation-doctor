@@ -837,6 +837,26 @@ export const ruleGuidance: Record<string, RuleGuidance> = {
     fix: "Use the RUNTIME code with the matched build facts; do not infer browser behavior from static analysis alone.",
     sources: ["https://module-federation.io/plugin/plugins/observability-plugin"],
   },
+  "runtime/bridge-rerender": {
+    category: "performance",
+    impact:
+      "A recording shows a mounted Bridge remote app rendered again from its root many times. The host does this whenever a prop of the bridged component changes identity, such as an inline callback.",
+    fix: "Pass stable props (`useCallback`, `useMemo`, constants) to the bridged component, and keep fast-changing values out of them.",
+    sources: [
+      "https://module-federation.io/plugin/plugins/observability-plugin",
+      "https://github.com/module-federation/core/blob/main/packages/bridge/bridge-react/src/remote/RemoteAppWrapper.tsx",
+    ],
+  },
+  "runtime/bridge-route-fanout": {
+    category: "performance",
+    impact:
+      "Each mounted Bridge remote app sends its own popstate event for a host navigation, and every router on the page handles all of them.",
+    fix: "Mount only the routed remotes the current page needs, so that one navigation sends fewer popstate events.",
+    sources: [
+      "https://module-federation.io/plugin/plugins/observability-plugin",
+      "https://github.com/module-federation/core/blob/main/packages/bridge/bridge-react/src/remote/router-component/component.tsx",
+    ],
+  },
   "bridge/react-version-entry-prefer": {
     category: "reliability",
     impact:

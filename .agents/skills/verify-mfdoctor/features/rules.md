@@ -31,7 +31,7 @@ Preconditions:
   `next:`, `Usage:`). Near-miss ids may add `Did you mean:`.
 - **Proof.** Capture catalog or single-rule stdout in the run temp dir
   (truncate huge catalogs if needed, but keep schemaVersion + a sample rule
-  ID). `ruleCount` is `132` and includes
+  ID). `ruleCount` is `134` and includes
   `artifact/manifest-ssr-remote-entry-missing` and
   `federation/vite-webpack-nonsingleton-share`. Keep the Vite-only
   `supportedBundlers` assertion. Do not commit a historical rules dump.

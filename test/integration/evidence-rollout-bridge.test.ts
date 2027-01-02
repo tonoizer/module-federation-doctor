@@ -142,6 +142,8 @@ const EXPECTED_GROUP5_RULE_IDS = [
   "runtime/shared-mismatch",
   "runtime/remote-unknown",
   "runtime/error-correlated",
+  "runtime/bridge-rerender",
+  "runtime/bridge-route-fanout",
 ] as const;
 
 const EXPECTED_GROUP6_RULE_IDS = [

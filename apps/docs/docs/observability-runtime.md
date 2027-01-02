@@ -45,9 +45,10 @@ there is no HTML report or `--ui` dashboard.
 
 - one Observability report object;
 - an array of reports;
-- a `{"report": ...}` or `{"reports": [...]}` envelope.
+- a `{"report": ...}` or `{"reports": [...]}` envelope;
+- the saved output of `divebell eval`, see below.
 
-Current upstream Observability 2.5.3 reports and the legacy mfdoctor v1 shape
+Current upstream Observability reports (2.5.3 and later) and the legacy mfdoctor v1 shape
 are supported. Partial reports import as partial evidence; missing fields never
 count as a pass. Unknown future shapes and Observability **build** reports
 (`.mf/observability/build-report.json` / `build-info.json`) are rejected, those
@@ -56,6 +57,33 @@ are build telemetry, not runtime traces.
 Prefer `latest.json` for the latest complete runtime report. Use
 `events.jsonl` only when you need event ordering or multiple traces; it is not
 the default `mfdoctor runtime` input.
+
+## Record a page with Divebell
+
+[Divebell](https://github.com/2heal1/divebell) can open a page with the
+Observability plugin added, so the app needs no changes. Use the page, then save
+all reports and read them offline:
+
+```bash
+divebell open "http://localhost:3000" --mf
+divebell eval "__FEDERATION__.__OBSERVABILITY__.chrome_extension.getReports()" > trace.json
+mfdoctor runtime ./trace.json ".mf/doctor/**/project.json"
+```
+
+## Hidden Bridge costs
+
+When the host and remotes register the Bridge runtime plugin
+(`@module-federation/bridge-react/plugin`), the reports also describe what the
+Bridge did. mfdoctor reports two costs as `info`, so they never fail a run:
+
+| Rule                                                                    | Reported when                                                                                      |
+| ----------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| [`runtime/bridge-rerender`](./rules/runtime/bridge-rerender.md)         | One mounted remote app was rendered again from its root 10 times or more, as inline props cause.   |
+| [`runtime/bridge-route-fanout`](./rules/runtime/bridge-route-fanout.md) | One navigation sent more than one popstate event, because several routed remote apps were mounted. |
+
+Collectors drop old events in long sessions, so the counts are lower bounds. No
+finding means that the recording shows no such cost, not that there is none.
+Route paths are hashed on import and never appear in a report.
 
 ## Not an in-browser agent
 

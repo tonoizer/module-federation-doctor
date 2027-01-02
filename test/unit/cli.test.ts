@@ -520,6 +520,26 @@ describe("CLI arguments", () => {
     }
   });
 
+  it("does not follow linked workspace packages in runtime project globs", async () => {
+    const root = await fs.mkdtemp(path.join(os.tmpdir(), "mfdoctor-cli-links-"));
+    roots.push(root);
+    await fs.mkdir(path.join(root, "host/node_modules"), { recursive: true });
+    await fs.mkdir(path.join(root, "linked/.mf/doctor"), { recursive: true });
+    await fs.writeFile(path.join(root, "linked/.mf/doctor/project.json"), "{}");
+    await fs.symlink(path.join(root, "linked"), path.join(root, "host/node_modules/linked"), "dir");
+    const previous = process.cwd();
+    process.chdir(root);
+    try {
+      const result = await captureStderr(() =>
+        main(["runtime", "./trace.json", "host/**/.mf/doctor/project.json"]),
+      );
+      expect(result.code).toBe(2);
+      expect(result.text).toContain("No project reports matched.");
+    } finally {
+      process.chdir(previous);
+    }
+  });
+
   it("parses probe safety flags and rejects unknown report formats", () => {
     expect(
       parseArgs([
