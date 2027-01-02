@@ -1,5 +1,13 @@
 # @tonoizer/mfdoctor
 
+## 2.1.1
+
+### Patch Changes
+
+- 49fe4ac: Point the published AGENTS.md contributor section at the canonical `.agents/skills` copies of the repository skills, with Cursor and Claude Code reading those skills through directory symlinks.
+- 0dac49e: Point the published AGENTS.md contributor section at the repository design-principles, project-goals, and empirical-research skills.
+- a05ec0c: Keep the published AGENTS.md and mfdoctor skill aligned, and document the contributor gate in the same playbook.
+
 ## 2.1.0
 
 ### Minor Changes
