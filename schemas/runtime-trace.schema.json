@@ -149,6 +149,40 @@
               "additionalProperties": false
             }
           },
+          "bridge": {
+            "type": "object",
+            "properties": {
+              "mounts": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": { "type": "string" },
+                    "module": { "type": "string" },
+                    "renders": { "type": "integer", "minimum": 0 },
+                    "updates": { "type": "integer", "minimum": 0 }
+                  },
+                  "required": ["id", "module", "renders", "updates"],
+                  "additionalProperties": false
+                }
+              },
+              "routeSyncs": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "at": { "type": "number" },
+                    "module": { "type": "string" },
+                    "route": { "type": "string" }
+                  },
+                  "required": ["at", "module", "route"],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": ["mounts", "routeSyncs"],
+            "additionalProperties": false
+          },
           "diagnosis": {
             "type": "object",
             "properties": {

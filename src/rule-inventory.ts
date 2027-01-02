@@ -132,6 +132,8 @@ const ids = [
   "config/alias-share-bypass",
   "config/transform-import-share-conflict",
   "config/shared-externals-conflict",
+  "runtime/bridge-rerender",
+  "runtime/bridge-route-fanout",
   "runtime/error-correlated",
   "runtime/init-failed",
   "runtime/remote-load-failed",
@@ -272,6 +274,8 @@ const demoByRule = {
   "vite/css-code-split-exposes": "unit",
   "vite/ignore-origin": "unit",
   "config/transform-import-share-conflict": "unit",
+  "runtime/bridge-rerender": "unit",
+  "runtime/bridge-route-fanout": "unit",
   "runtime/error-correlated": "unit",
   "runtime/init-failed": "unit",
   "runtime/remote-load-failed": "unit",
@@ -424,6 +428,8 @@ export const MIGRATED_GROUP5_RULE_IDS = [
   "runtime/shared-mismatch",
   "runtime/remote-unknown",
   "runtime/error-correlated",
+  "runtime/bridge-rerender",
+  "runtime/bridge-route-fanout",
 ] as const;
 
 /** Group 6 reliability, performance, and Vite dialect rules promoted by the staged V1 rollout. */
@@ -1301,6 +1307,20 @@ const plans: Record<string, RulePlan> = {
     "high",
     "Imported runtime trace evidence is high confidence when attributed.",
   ),
+  "runtime/bridge-rerender": plan(
+    5,
+    "info",
+    "runtime-instance",
+    "high",
+    "Recorded producer updates are exact lower bounds; fewer than ten per mounted app stay silent.",
+  ),
+  "runtime/bridge-route-fanout": plan(
+    5,
+    "info",
+    "runtime-instance",
+    "high",
+    "Each mounted app announces a route change once, so repeated events for one change are exact.",
+  ),
   "runtime/error-correlated": plan(
     5,
     "error",
@@ -1841,6 +1861,8 @@ const evidenceReadsByRule: Record<string, readonly string[]> = {
     "bundler.transformImportLibraries",
   ],
   "config/shared-externals-conflict": ["project.scope", "moduleFederation", "bundler.externals"],
+  "runtime/bridge-rerender": ["project.scope", "runtime.trace"],
+  "runtime/bridge-route-fanout": ["project.scope", "runtime.trace"],
   "runtime/error-correlated": ["project.scope", "runtime.trace"],
   "runtime/init-failed": ["project.scope", "runtime.trace"],
   "runtime/remote-load-failed": ["project.scope", "runtime.trace"],

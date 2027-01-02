@@ -126,6 +126,8 @@ Browse by folder in the sidebar: Config, Shared, Artifact, Bridge, SSR, Reliabil
 | [`performance/asset-budget`](./performance/asset-budget.md) | warning | Federation assets that exceed project budgets slow startup and transfer more bytes than planned. Overlapping manifest groups are merged before the comparison so one physical asset is not counted twice. |
 | [`performance/version-first-startup`](./performance/version-first-startup.md) | info | `version-first` loads all remote entries during initialization, adding startup work. |
 | [`performance/vite-bundle-all-css`](./performance/vite-bundle-all-css.md) | warning | Vite attaches all bundle CSS to every expose, which can duplicate transfer and style work. |
+| [`runtime/bridge-rerender`](./runtime/bridge-rerender.md) | info | A recording shows a mounted Bridge remote app rendered again from its root many times. The host does this whenever a prop of the bridged component changes identity, such as an inline callback. |
+| [`runtime/bridge-route-fanout`](./runtime/bridge-route-fanout.md) | info | Each mounted Bridge remote app sends its own popstate event for a host navigation, and every router on the page handles all of them. |
 | [`shared/candidate`](./shared/candidate.md) | info | A stateful framework dependency may be bundled separately by host and remote. |
 | [`shared/deep-import-bypass`](./shared/deep-import-bypass.md) | warning | Subpath imports bypass Module Federation shared-scope negotiation when only the root package is declared in `shared`, so each microfrontend may bundle its own copy. |
 | [`shared/eager-without-singleton`](./shared/eager-without-singleton.md) | warning | An eager non-singleton can add copies to initial chunks without guaranteeing reuse. |

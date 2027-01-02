@@ -3738,6 +3738,16 @@ export const runtimeRuleMeta = [
     severity: "error",
     ...ruleGuidance["runtime/error-correlated"]!,
   },
+  {
+    id: "runtime/bridge-rerender",
+    severity: "info",
+    ...ruleGuidance["runtime/bridge-rerender"]!,
+  },
+  {
+    id: "runtime/bridge-route-fanout",
+    severity: "info",
+    ...ruleGuidance["runtime/bridge-route-fanout"]!,
+  },
 ] as const;
 
 function catalogRuleMeta(

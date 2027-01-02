@@ -1483,4 +1483,168 @@ describe("runtime trace import", () => {
     expect(new Set(ruleIds).size).toBe(ruleIds.length);
     expect(compareV1Outputs(legacy.findings, compat.findings).equal).toBe(true);
   });
+
+  describe("Bridge costs", () => {
+    const projects = [
+      baseProject({
+        name: "host",
+        moduleFederation: {
+          name: "host",
+          exposes: {},
+          remotes: {
+            remote: {
+              name: "remote",
+              entry: "https://cdn.example/mf-manifest.json",
+              shareScope: "default",
+            },
+          },
+          shared: {},
+        },
+      }),
+      baseProject({ name: "remote" }),
+    ];
+    const event = (
+      side: "consumer" | "producer",
+      operation: string,
+      bridgeId: string,
+      extra: Record<string, unknown> = {},
+      timestamp = 1000,
+    ) => ({
+      phase: operation === "route-sync" ? "bridge-route" : "bridge-render",
+      status: "success",
+      timestamp,
+      bridge: { side, operation, bridgeId, moduleName: "remote/app", outcome: "success", ...extra },
+    });
+    const report = (traceId: string, hostName: string, events: unknown[]) => ({
+      traceId,
+      hostName,
+      remote: { name: "remote" },
+      status: "success",
+      summary: { outcome: "component-loaded", flags: {} },
+      diagnosis: { ownerHint: hostName === "host" ? "host" : "remote" },
+      events,
+    });
+    const producer = (traceId: string, bridgeId: string, updates: number) =>
+      report(traceId, "remote", [
+        event("producer", "render", bridgeId),
+        ...Array.from({ length: updates }, () => event("producer", "update", bridgeId)),
+      ]);
+    const navigation = (bridgeId: string, from: string, to: string, at: number) =>
+      event("consumer", "route-sync", bridgeId, { route: { mechanism: "popstate", from, to } }, at);
+    const costs = (reports: unknown[]) =>
+      correlateRuntime(parseRuntimeTraces({ reports }), projects).filter((finding) =>
+        finding.ruleId.startsWith("runtime/bridge-"),
+      );
+
+    it("reports repeated root renders and popstate fan-out once per recording", () => {
+      const reports = [
+        producer("p1", "bridge-1", 30),
+        producer("p2", "bridge-2", 12),
+        report("c1", "host", [navigation("bridge-1", "/", "/private-orders", 2000)]),
+        report("c2", "host", [navigation("bridge-2", "/", "/private-orders", 2003)]),
+      ];
+      const traces = parseRuntimeTraces({ reports });
+      expect(traces.some((trace) => trace.evidenceClipped)).toBe(false);
+      expect(JSON.stringify(traces)).not.toContain("private-orders");
+      expect(costs(reports)).toMatchObject([
+        {
+          ruleId: "runtime/bridge-route-fanout",
+          severity: "info",
+          project: "host",
+          evidence: {
+            popstateEvents: 2,
+            navigations: 1,
+            modules: ["remote/app"],
+            traceId: "c1",
+          },
+        },
+        {
+          ruleId: "runtime/bridge-rerender",
+          severity: "info",
+          project: "remote",
+          evidence: {
+            module: "remote/app",
+            mountedApps: 2,
+            updates: 42,
+            updatesPerApp: 30,
+            traceId: "p1",
+          },
+        },
+      ]);
+    });
+
+    it("reads the output that Divebell prints for a page evaluation", () => {
+      const reports = [producer("p1", "bridge-1", 12)];
+      const expected = parseRuntimeTraces({ reports });
+      expect(parseRuntimeTraces({ status: "ok", data: reports, meta: {} })).toEqual(expected);
+      expect(parseRuntimeTraces({ status: "ok", data: { reports }, meta: {} })).toEqual(expected);
+      expect(() => parseRuntimeTraces({ status: "ok", data: {}, meta: {} })).toThrow(
+        RuntimeTraceError,
+      );
+    });
+
+    it("stays silent for ordinary prop changes and single announcements", () => {
+      expect(costs([producer("p1", "bridge-1", 9)])).toEqual([]);
+      // Twelve updates spread over two mounts that share one id.
+      expect(
+        costs([
+          report("p1", "remote", [
+            event("producer", "render", "bridge-1"),
+            event("producer", "render", "bridge-1"),
+            ...Array.from({ length: 12 }, () => event("producer", "update", "bridge-1")),
+          ]),
+        ]),
+      ).toEqual([]);
+      expect(
+        costs([
+          report("c1", "host", [
+            navigation("bridge-1", "/", "/a", 1000),
+            navigation("bridge-1", "/a", "/b", 1005),
+            navigation("bridge-1", "/b", "/", 1010),
+            navigation("bridge-1", "/", "/a", 1015),
+            navigation("bridge-1", "/", "/a", 5000),
+          ]),
+        ]),
+      ).toEqual([]);
+    });
+
+    it("does not count one report twice when it was exported twice", () => {
+      const consumer = report("c1", "host", [navigation("bridge-1", "/", "/a", 1000)]);
+      expect(costs([consumer, consumer])).toEqual([]);
+    });
+
+    it("keeps a failure that follows many healthy Bridge events", () => {
+      const healthy = Array.from({ length: 40 }, () => event("producer", "update", "bridge-1"));
+      const [trace] = parseRuntimeTraces(
+        report("p1", "remote", [...healthy, { phase: "expose", status: "error" }]),
+      );
+      expect(trace!.events).toEqual([{ phase: "expose", status: "error" }]);
+      expect(trace!.evidenceClipped).toBeUndefined();
+    });
+
+    it("reports the same Bridge costs through the evidence bridge", async () => {
+      const root = await fs.mkdtemp(path.join(os.tmpdir(), "mfdoctor-bridge-costs-"));
+      roots.push(root);
+      const tracePath = path.join(root, "trace.json");
+      await fs.writeFile(
+        tracePath,
+        JSON.stringify({
+          reports: [
+            producer("p1", "bridge-1", 30),
+            producer("p2", "bridge-2", 12),
+            report("c1", "host", [navigation("bridge-1", "/", "/a", 2000)]),
+            report("c2", "host", [navigation("bridge-2", "/", "/a", 2003)]),
+          ],
+        }),
+      );
+      const shadow = await analyzeRuntime({
+        tracePath,
+        projectFiles: await Promise.all(projects.map(writeProject)),
+        formats: [],
+        evidenceRollout: createEvidenceRolloutController({ scopes: { rules: "shadow" } }),
+      });
+      expect(shadow.findings).toHaveLength(2);
+      expect(shadow.evidence?.parity?.equal).toBe(true);
+    });
+  });
 });

@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import fs from "node:fs/promises";
 import path from "node:path";
 import semver from "semver";
@@ -81,6 +82,11 @@ const KNOWN_OUTCOMES = new Set([
   "success",
 ]);
 const MAX_EVIDENCE_ITEMS = 24;
+const MAX_BRIDGE_ITEMS = 200;
+/** Fewer updates than this are ordinary prop changes, not a pattern worth reporting. */
+const MIN_BRIDGE_UPDATES = 10;
+/** Popstate events for one navigation follow each other within a few milliseconds. */
+const ROUTE_SYNC_GAP_MS = 250;
 
 function asRecord(value: unknown): Record<string, unknown> | undefined {
   return isObject(value) ? value : undefined;
@@ -479,6 +485,66 @@ function readPhases(summary: Record<string, unknown> | undefined): RuntimeTraceR
   );
 }
 
+/** Healthy Bridge events are summarized separately, so they do not crowd out failures. */
+function isHealthyBridgeEvent(event: unknown): boolean {
+  const record = asRecord(event);
+  return Boolean(
+    record &&
+    asRecord(record.bridge) &&
+    (record.status === "start" || record.status === "success") &&
+    record.errorCode === undefined,
+  );
+}
+
+function readBridge(raw: unknown): { bridge?: RuntimeTraceReport["bridge"]; clipped: boolean } {
+  if (!Array.isArray(raw)) return { clipped: false };
+  const mounts = new Map<string, NonNullable<RuntimeTraceReport["bridge"]>["mounts"][number]>();
+  const routeSyncs: NonNullable<RuntimeTraceReport["bridge"]>["routeSyncs"] = [];
+  for (const item of raw) {
+    const event = asRecord(item);
+    const details = asRecord(event?.bridge);
+    if (!event || !details || event.status !== "success") continue;
+    const moduleName = asString(details.moduleName);
+    if (!moduleName) continue;
+    const module = String(redactDeep(moduleName)).slice(0, 500);
+    if (details.side === "producer") {
+      const id = asString(details.bridgeId)?.slice(0, 100);
+      if (!id || (details.operation !== "render" && details.operation !== "update")) continue;
+      const key = `${id}\0${module}`;
+      const mount = mounts.get(key) ?? { id, module, renders: 0, updates: 0 };
+      if (details.operation === "render") mount.renders += 1;
+      else mount.updates += 1;
+      mounts.set(key, mount);
+    } else if (details.side === "consumer" && details.operation === "route-sync") {
+      const route = asRecord(details.route);
+      if (
+        route?.mechanism !== "popstate" ||
+        typeof route.from !== "string" ||
+        typeof route.to !== "string" ||
+        typeof event.timestamp !== "number" ||
+        !Number.isFinite(event.timestamp)
+      )
+        continue;
+      routeSyncs.push({
+        at: event.timestamp,
+        module,
+        route: createHash("sha256")
+          .update(JSON.stringify([route.from, route.to]))
+          .digest("hex")
+          .slice(0, 12),
+      });
+    }
+  }
+  if (mounts.size === 0 && routeSyncs.length === 0) return { clipped: false };
+  return {
+    bridge: {
+      mounts: [...mounts.values()].slice(0, MAX_BRIDGE_ITEMS),
+      routeSyncs: routeSyncs.slice(0, MAX_BRIDGE_ITEMS),
+    },
+    clipped: mounts.size > MAX_BRIDGE_ITEMS || routeSyncs.length > MAX_BRIDGE_ITEMS,
+  };
+}
+
 function readEvents(raw: unknown): RuntimeTraceReport["events"] {
   if (raw === undefined) return [];
   if (!Array.isArray(raw))
@@ -546,12 +612,17 @@ function normalizeReport(raw: unknown): RuntimeTraceReport {
   if (summary && !asRecord(summary.phases) && summary.phases !== undefined)
     throw new RuntimeTraceError("Invalid runtime trace field /summary/phases: expected an object.");
 
+  const rawEvents = Array.isArray(record.events)
+    ? record.events.filter((event) => !isHealthyBridgeEvent(event))
+    : record.events;
+  const { bridge, clipped: bridgeClipped } = readBridge(record.events);
   const report: RuntimeTraceReport = {
     schemaVersion: 1,
     sourceContract: detectSourceContract({ outcome, summary, moduleInfo, diagnosis }),
-    events: readEvents(record.events),
+    events: readEvents(rawEvents),
+    ...(bridge ? { bridge } : {}),
   };
-  if (Array.isArray(record.events) && record.events.length > MAX_EVIDENCE_ITEMS)
+  if (bridgeClipped || (Array.isArray(rawEvents) && rawEvents.length > MAX_EVIDENCE_ITEMS))
     report.evidenceClipped = true;
   const traceId = expectString(record.traceId, "/traceId");
   const status = readStatus(record.status, "/status");
@@ -845,6 +916,10 @@ function extractRawReports(raw: unknown): { reports: unknown[]; clipped: boolean
     return boundReports(record.reports);
   }
   if (record.report !== undefined) return { reports: [record.report], clipped: false };
+  // `divebell eval` prints its result as { status, data, meta }.
+  if (Array.isArray(record.data)) return boundReports(record.data);
+  const data = asRecord(record.data);
+  if (Array.isArray(data?.reports)) return boundReports(data.reports);
   return { reports: [record], clipped: false };
 }
 
@@ -1471,6 +1546,99 @@ export function attachRuntimeTraceEvidence(
   }
 }
 
+/**
+ * Bridge costs build up over several reports, so they are judged across the whole
+ * recording. Each finding names its first contributing trace as `evidence.traceId`.
+ */
+function bridgeCostFindings(
+  traces: readonly RuntimeTraceReport[],
+  projects: ProjectFacts[],
+): DoctorFinding[] {
+  const findings: DoctorFinding[] = [];
+  const seenTraces = new Set<string>();
+  const observed = traces.filter((trace) => {
+    if (!trace.bridge || !trace.traceId || seenTraces.has(trace.traceId)) return false;
+    seenTraces.add(trace.traceId);
+    return true;
+  });
+
+  const rerenders = new Map<
+    string,
+    { trace: RuntimeTraceReport; apps: number; updates: number; most: number }
+  >();
+  for (const trace of observed)
+    for (const mount of trace.bridge?.mounts ?? []) {
+      const perApp = Math.floor(mount.updates / Math.max(mount.renders, 1));
+      if (perApp < MIN_BRIDGE_UPDATES) continue;
+      const entry = rerenders.get(mount.module) ?? { trace, apps: 0, updates: 0, most: 0 };
+      entry.apps += Math.max(mount.renders, 1);
+      entry.updates += mount.updates;
+      entry.most = Math.max(entry.most, perApp);
+      rerenders.set(mount.module, entry);
+    }
+  for (const [module, { trace, apps, updates, most }] of rerenders) {
+    const attribution = classifyRuntimeAttribution(trace, projects);
+    findings.push(
+      runtimeFinding(
+        "runtime/bridge-rerender",
+        "info",
+        attribution.projectName,
+        `Bridge remote "${module}" was rendered again from its root at least ${most} times after it mounted.`,
+        { module, mountedApps: apps, updates, updatesPerApp: most, traceId: trace.traceId },
+        "In the host, keep the props of the bridged component stable (useCallback, useMemo, constants). If the props really changed each time, pass fast-changing values another way, such as a store.",
+        attribution.federationInstanceId,
+      ),
+    );
+  }
+
+  const syncsByHost = new Map<
+    string,
+    Array<{ trace: RuntimeTraceReport; at: number; module: string; route: string }>
+  >();
+  for (const trace of observed) {
+    const host = trace.hostName ?? "";
+    const syncs = syncsByHost.get(host) ?? [];
+    for (const sync of trace.bridge?.routeSyncs ?? []) syncs.push({ trace, ...sync });
+    syncsByHost.set(host, syncs);
+  }
+  for (const syncs of syncsByHost.values()) {
+    const navigations: Array<typeof syncs> = [];
+    for (const sync of [...syncs].sort((a, b) => a.at - b.at)) {
+      const current = navigations.at(-1);
+      const last = current?.at(-1);
+      // A mounted app announces a route change once, so repeats come from other apps.
+      if (current && last?.route === sync.route && sync.at - last.at <= ROUTE_SYNC_GAP_MS)
+        current.push(sync);
+      else navigations.push([sync]);
+    }
+    const repeated = navigations.filter((navigation) => navigation.length > 1);
+    if (repeated.length === 0) continue;
+    const contributing = new Set(repeated.flat().map((sync) => sync.trace));
+    const trace = observed.find((item) => contributing.has(item))!;
+    const most = Math.max(...repeated.map((navigation) => navigation.length));
+    const attribution = classifyRuntimeAttribution(trace, projects);
+    findings.push(
+      runtimeFinding(
+        "runtime/bridge-route-fanout",
+        "info",
+        attribution.hostProject?.project.name ?? attribution.projectName,
+        `One navigation sent ${most} popstate events, one from each mounted Bridge remote app.`,
+        {
+          popstateEvents: most,
+          navigations: repeated.length,
+          modules: [...new Set(repeated.flat().map((sync) => sync.module))].sort(),
+          traceId: trace.traceId,
+        },
+        "Every router on the page handles each event, so route loaders can run once per event. Mount only the routed remotes the current page needs.",
+        attribution.hostProject
+          ? uniqueFederationInstanceId([attribution.hostProject])
+          : attribution.federationInstanceId,
+      ),
+    );
+  }
+  return findings;
+}
+
 export function correlateRuntime(
   traces: RuntimeTraceReport[],
   projectFacts: ProjectFacts[],
@@ -1732,6 +1900,7 @@ export function correlateRuntime(
     }
   }
 
+  findings.push(...bridgeCostFindings(traces, projects));
   return sortFindings(findings);
 }
 
