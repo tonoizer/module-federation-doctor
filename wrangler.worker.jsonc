@@ -1,0 +1,11 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "com-kevinbeier-mfdoctor",
+  "compatibility_date": "2026-10-17",
+  "preview_urls": false,
+  "assets": {
+    "directory": "./apps/docs/doc_build",
+    "not_found_handling": "404-page",
+    "html_handling": "auto-trailing-slash",
+  },
+}

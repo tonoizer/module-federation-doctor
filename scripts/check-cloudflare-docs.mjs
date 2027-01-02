@@ -1,5 +1,6 @@
 import fs from "node:fs/promises";
 import path from "node:path";
+import { isCloudflareDocsBuild } from "./cloudflare-docs-build.mjs";
 
 const root = path.resolve(import.meta.dirname, "../apps/docs/doc_build");
 const files = [];
@@ -48,7 +49,7 @@ if (!html.includes('href="https://mfdoctor.kevinbeier.com/index.md"')) {
 if (/(?:src|href)="\/module-federation-doctor\//.test(html)) {
   throw new Error("GitHub Pages base path leaked into production build");
 }
-if (process.env.CF_PAGES === "1") {
+if (isCloudflareDocsBuild()) {
   const token = process.env.CF_WEB_ANALYTICS_TOKEN;
   if (!/^[a-f0-9]{32}$/.test(token ?? "")) {
     throw new Error("Missing or invalid CF_WEB_ANALYTICS_TOKEN");
