@@ -3,6 +3,7 @@ import * as path from "node:path";
 import { fileURLToPath } from "node:url";
 import { defineConfig, type Nav, type Sidebar } from "@rspress/core";
 import { pluginSitemap } from "@rspress/plugin-sitemap";
+import { isCloudflareDocsBuild } from "../../scripts/cloudflare-docs-build.mjs";
 import { docsRelease } from "./docs-release.js";
 
 const docsAppDir = path.dirname(fileURLToPath(import.meta.url));
@@ -17,10 +18,10 @@ const siteOrigin = (process.env.SITE_ORIGIN || "https://mfdoctor.kevinbeier.com"
 const siteIcon = "/mfdoctor-mark.svg";
 const socialImageUrl = `${siteOrigin}/mfdoctor-social.svg`;
 const socialImageAlt = "mfdoctor icon";
-const cloudflareAnalyticsEnabled = process.env.CF_PAGES === "1";
+const cloudflareAnalyticsEnabled = isCloudflareDocsBuild();
 const cloudflareAnalyticsToken = process.env.CF_WEB_ANALYTICS_TOKEN;
 if (cloudflareAnalyticsEnabled && !/^[a-f0-9]{32}$/.test(cloudflareAnalyticsToken ?? "")) {
-  throw new Error("Cloudflare Pages builds require a valid CF_WEB_ANALYTICS_TOKEN");
+  throw new Error("Cloudflare docs builds require a valid CF_WEB_ANALYTICS_TOKEN");
 }
 
 const guideSidebar = [

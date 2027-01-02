@@ -1,9 +1,13 @@
 # Documentation hosting on Cloudflare
 
 The GitHub repository remains `tonoizer/module-federation-doctor`. The canonical
-documentation URL remains <https://mfdoctor.kevinbeier.com/>. The migration uses
+documentation URL remains <https://mfdoctor.kevinbeier.com/>. The live host is
 Cloudflare Pages so this subdomain can move independently of the parent domain's
-registrar, nameservers, email, and other applications.
+registrar, nameservers, email, and other applications. `wrangler.worker.jsonc`
+prepares a Cloudflare Workers Static Assets deployment named
+`com-kevinbeier-mfdoctor` for cutover. Keep `wrangler.jsonc` and
+`.github/workflows/docs-pages.yml` as the live Pages and GitHub Pages fallback
+until that cutover.
 
 ## Production builds
 
@@ -34,17 +38,23 @@ hostname, which needs the root base path.
 `wrangler pages dev apps/docs/doc_build` can verify Pages URL and header behavior.
 This site has no Pages Functions or runtime database bindings.
 
+`wrangler.worker.jsonc` describes the Workers Static Assets output for
+`com-kevinbeier-mfdoctor`: `./apps/docs/doc_build`, `404-page` handling, and
+automatic trailing slashes. Preview URLs stay disabled. Deploy with
+`npx wrangler deploy --config wrangler.worker.jsonc` after the docs build. Keep
+the Pages project serving production until DNS cutover.
+
 ## Analytics and performance
 
 Cloudflare Web Analytics is configured for `mfdoctor.kevinbeier.com`. On Cloudflare
-Pages builds (`CF_PAGES=1`), the Rspress configuration embeds its deferred beacon
-with `CF_WEB_ANALYTICS_TOKEN` and SPA measurement enabled. The output check requires
-exactly one correctly configured beacon in every generated documentation page
-(Rspress' standalone 404 page does not include the document head). Disable
-Pages' automatic Web Analytics injection (`web_analytics_tag` and
-`web_analytics_token` set to null) to prevent duplicate measurement. The site
-token is public; no API credentials are committed to this repository. Local and
-GitHub Pages builds do not embed the beacon.
+Pages builds (`CF_PAGES=1`) and Workers Builds (`WORKERS_CI=1`), the Rspress
+configuration embeds its deferred beacon with `CF_WEB_ANALYTICS_TOKEN` and SPA
+measurement enabled. The output check requires exactly one correctly configured
+beacon in every generated documentation page (Rspress' standalone 404 page does
+not include the document head). Disable Pages' automatic Web Analytics injection
+(`web_analytics_tag` and `web_analytics_token` set to null) to prevent duplicate
+measurement. The site token is public; no API credentials are committed to this
+repository. Local and GitHub Pages builds do not embed the beacon.
 
 Use **Cloudflare → Analytics & Logs → Web Analytics → mfdoctor.kevinbeier.com**
 to inspect page views, visits, referrers, countries, devices and browsers,
@@ -107,7 +117,7 @@ settings, not Wrangler application settings; deployments must not reset them.
 Keep nameservers and iCloud MX, DKIM and TXT records unchanged. Do not enable
 R2, paid plans or a registrar transfer, or delete Vercel projects.
 
-This project serves static Pages output and has no Worker invocation logs.
-Use the existing Cloudflare Web Analytics and zone security analytics. Do not
-add a Worker or a login gate solely to obtain Worker logs. The custom-domain DNS
-record is proxied, using automatic TTL; preserve the Pages domain binding.
+This project currently serves static Pages output. Use the existing Cloudflare
+Web Analytics and zone security analytics. Do not add a login gate. The
+custom-domain DNS record is proxied, using automatic TTL; preserve the Pages
+domain binding until Workers Static Assets cutover.
