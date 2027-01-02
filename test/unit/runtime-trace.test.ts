@@ -1118,8 +1118,48 @@ describe("runtime trace import", () => {
       summary: { outcome: "pending" },
     }));
     const parsed = parseRuntimeTraces({ reports });
-    expect(parsed).toHaveLength(24);
+    expect(parsed).toHaveLength(100);
     expect(parsed[0]?.evidenceClipped).toBe(true);
+  });
+
+  it("resolves generated Vite remote names through the configured alias", () => {
+    const host = baseProject({ name: "host_vite" });
+    host.moduleFederation!.remotes = {
+      rspackRemote: {
+        name: "rspack_remote",
+        entry: "http://127.0.0.1:3001/remoteEntry.js",
+        shareScope: "default",
+      },
+    };
+    const trace = (alias: string) =>
+      parseRuntimeTraces({
+        traceId: alias,
+        hostName: "host_vite",
+        summary: { outcome: "runtime-loaded" },
+        remote: { name: `__mfe_internal__host_vite__mf_owner__1__${alias}`, alias },
+      });
+    expect(correlateRuntime(trace("rspackRemote"), [host])).toEqual([]);
+    expect(correlateRuntime(trace("other"), [host]).map((item) => item.ruleId)).toEqual([
+      "runtime/remote-unknown",
+    ]);
+  });
+
+  it("keeps load failures when shared registrations exceed the report limit", () => {
+    const registrations = Array.from({ length: 120 }, (_, index) => ({
+      traceId: `registration-${index}`,
+      status: "success",
+      summary: { outcome: "shared-registered" },
+    }));
+    const failure = {
+      traceId: "failure",
+      status: "error",
+      failedPhase: "remoteEntry",
+      summary: { outcome: "failed" },
+    };
+    const parsed = parseRuntimeTraces([...registrations, failure]);
+    expect(parsed).toHaveLength(100);
+    expect(parsed[0]).toMatchObject({ traceId: "failure", evidenceClipped: true });
+    expect(parsed[1]).toMatchObject({ outcome: "shared-registered" });
   });
 
   it("keeps parser errors typed and labeled when reading a file", async () => {

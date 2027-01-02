@@ -62,6 +62,7 @@ const CURRENT_OUTCOMES = new Set([
   "pending",
   "runtime-loaded",
   "shared-resolved",
+  "shared-registered",
   "preloaded",
   "component-loaded",
   "failed",
@@ -72,6 +73,7 @@ const KNOWN_OUTCOMES = new Set([
   "pending",
   "runtime-loaded",
   "shared-resolved",
+  "shared-registered",
   "preloaded",
   "component-loaded",
   "failed",
@@ -808,9 +810,26 @@ function normalizeReport(raw: unknown): RuntimeTraceReport {
   return redactDeep(report) as RuntimeTraceReport;
 }
 
+/**
+ * Observability writes one report per share-scope registration, so a small page
+ * can emit dozens of them before its first load. Over the limit, drop successful
+ * registrations first so they cannot push out load and failure reports.
+ */
+function boundReports(reports: unknown[]): { reports: unknown[]; clipped: boolean } {
+  const limit = HARD_RUNTIME_CAPTURE_LIMITS.maxReports;
+  if (reports.length <= limit) return { reports, clipped: false };
+  const isRegistration = (report: unknown) =>
+    asRecord(report)?.status === "success" &&
+    asRecord(asRecord(report)?.summary)?.outcome === "shared-registered";
+  const ordered = [
+    ...reports.filter((report) => !isRegistration(report)),
+    ...reports.filter(isRegistration),
+  ];
+  return { reports: ordered.slice(0, limit), clipped: true };
+}
+
 function extractRawReports(raw: unknown): { reports: unknown[]; clipped: boolean } {
-  if (Array.isArray(raw))
-    return { reports: raw.slice(0, MAX_EVIDENCE_ITEMS), clipped: raw.length > MAX_EVIDENCE_ITEMS };
+  if (Array.isArray(raw)) return boundReports(raw);
   const record = asRecord(raw);
   if (!record)
     throw new RuntimeTraceError(
@@ -823,10 +842,7 @@ function extractRawReports(raw: unknown): { reports: unknown[]; clipped: boolean
       throw new RuntimeTraceError(
         "Invalid runtime trace envelope: use either report or reports, not both.",
       );
-    return {
-      reports: record.reports.slice(0, MAX_EVIDENCE_ITEMS),
-      clipped: record.reports.length > MAX_EVIDENCE_ITEMS,
-    };
+    return boundReports(record.reports);
   }
   if (record.report !== undefined) return { reports: [record.report], clipped: false };
   return { reports: [record], clipped: false };
@@ -1134,7 +1150,13 @@ export function classifyRuntimeAttribution(
 ): RuntimeAttribution {
   const projects = runtimeScopedProjects(projectFacts);
   const remoteName = trace.remote?.name ?? trace.remote?.alias;
-  const matches = remoteName ? findProjectsForRemote(projects, remoteName) : [];
+  const nameMatches = remoteName ? findProjectsForRemote(projects, remoteName) : [];
+  // The Vite plugin registers remotes under a generated name and keeps the
+  // configured key as the alias, so the alias still identifies the remote.
+  const matches =
+    nameMatches.length === 0 && trace.remote?.alias
+      ? findProjectsForRemote(projects, trace.remote.alias)
+      : nameMatches;
   const hostProject = exactProject(projects, trace.hostName);
   const producerProject = exactProject(projects, trace.remote?.name);
   const hostCandidates = exactProjectCandidates(projects, trace.hostName);

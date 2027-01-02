@@ -47,7 +47,7 @@ there is no HTML report or `--ui` dashboard.
 - an array of reports;
 - a `{"report": ...}` or `{"reports": [...]}` envelope.
 
-Current upstream Observability 2.5.3 reports and the legacy mfdoctor v1 shape
+Current upstream Observability reports (2.5.3 and later) and the legacy mfdoctor v1 shape
 are supported. Partial reports import as partial evidence; missing fields never
 count as a pass. Unknown future shapes and Observability **build** reports
 (`.mf/observability/build-report.json` / `build-info.json`) are rejected, those
